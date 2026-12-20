@@ -1,0 +1,47 @@
+# Agency-grade robots.txt
+# Sitemaps and RSS feeds are intentionally crawlable so search engines can discover URLs and read X-Robots-Tag: noindex, follow.
+# Never block *.xml, *.xml.gz, /assets/, or favicon files.
+
+User-agent: Googlebot
+Allow: /
+Allow: /api/v1/public/
+Allow: /sitemap.xml
+Allow: /sitemap-*.xml
+Allow: /sitemap*.xml.gz
+Allow: /rss.xml
+Disallow: /api/
+Disallow: /admin/
+Disallow: /masterworld/
+Disallow: /login/
+Disallow: /moreinfo/
+Disallow: /safety
+Disallow: /safety-status
+Disallow: /*?q=
+Disallow: /*?s=
+
+User-agent: Googlebot-Image
+Allow: /
+Disallow: /admin/
+Disallow: /moreinfo/
+
+User-agent: Google-Favicon
+Allow: /
+
+User-agent: *
+Allow: /
+Allow: /api/v1/public/
+Allow: /sitemap.xml
+Allow: /sitemap-*.xml
+Allow: /sitemap*.xml.gz
+Allow: /rss.xml
+Disallow: /api/
+Disallow: /admin/
+Disallow: /masterworld/
+Disallow: /login/
+Disallow: /moreinfo/
+Disallow: /safety
+Disallow: /safety-status
+Disallow: /*?q=
+Disallow: /*?s=
+
+Sitemap: /sitemap.xml
