@@ -24,17 +24,20 @@ const FALLBACK_PUBLIC_REDIRECTS = [
   '/video            /videos            301',
   '/blogs            /                  301',
   '/blog             /                  301',
+  '/sitemap_index.xml /sitemap.xml      301',
+  '/sitemap-index.xml /sitemap.xml      301',
+  '/sitemapindex.xml  /sitemap.xml      301',
   '/safety           /template.html     200',
   '/safety-status    /template.html     200',
-  '/moreinfo         /template.html     200',
+  '/moreinfo         /gateway.html      200',
   '# Wildcard / splat rules',
   '/apps/*           /app/:splat        301',
   '/categories/*     /category/:splat   301',
-  '/developer/*      /developers/:splat 301',
+  '/developer/*      /developers        301',
   '/video/*          /videos/:splat     301',
   '/blogs/*          /                  301',
   '/blog/*           /                  301',
-  '/moreinfo/*       /template.html     200',
+  '/moreinfo/*       /gateway.html      200',
   ''
 ].join('\n');
 
@@ -46,6 +49,7 @@ import rawPrerenderTs from '../../scripts/prerender.ts?raw';
 import rawCompressDistTs from '../../scripts/compress-dist.ts?raw';
 import rawBuildApiJs from '../../scripts/build-api.js?raw';
 import rawSitemapGeneratorTs from '../lib/sitemapGenerator.ts?raw';
+import rawUrlNormalizerTs from '../lib/urlNormalizer.ts?raw';
 import rawSeoUtilsTs from '../lib/seoUtils.ts?raw';
 import rawSeoHelperTs from '../seoHelper.ts?raw';
 import rawSeoSubUtilsTs from '../seo/utils.ts?raw';
@@ -149,6 +153,7 @@ const BUNDLED_PUBLIC_CORE_FILES: Record<string, string> = {
   'scripts/compress-dist.ts': rawCompressDistTs,
   'scripts/build-api.js': rawBuildApiJs,
   'src/lib/sitemapGenerator.ts': rawSitemapGeneratorTs,
+  'src/lib/urlNormalizer.ts': rawUrlNormalizerTs,
   'src/lib/seoUtils.ts': rawSeoUtilsTs,
   'src/lib/slugResolver.ts': rawSlugResolverTs,
   'src/lib/serviceAccountParser.ts': rawServiceAccountParserTs,

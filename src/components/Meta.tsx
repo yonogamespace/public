@@ -67,6 +67,7 @@ const Meta: React.FC<MetaProps> = ({
     cleanPathLower.startsWith('/out/') ||
     cleanPathLower.startsWith('/gateway/') ||
     cleanPathLower.startsWith('/info/') ||
+    cleanPathLower === '/moreinfo' ||
     cleanPathLower.startsWith('/moreinfo/') ||
     cleanPathLower.startsWith('/moredetail/') ||
     cleanPathLower.startsWith('/download/') ||

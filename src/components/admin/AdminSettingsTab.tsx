@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Save, ShieldCheck, KeyRound, Cloud, UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Sparkles, Wifi } from 'lucide-react';
+import { Save, ShieldCheck, KeyRound, Cloud, UploadCloud, CheckCircle2, AlertCircle, RefreshCw, Sparkles, Wifi, Eye, EyeOff } from 'lucide-react';
 import ImageUpload from '../ImageUpload';
 import { ensureDefaultSettings } from '../../lib/defaultLegalContent';
 import { SeoFieldWithLimit } from './SeoFieldWithLimit';
@@ -20,8 +20,25 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
   const settings = ensureDefaultSettings(rawSettings || {});
   const [testingCloudinary, setTestingCloudinary] = useState(false);
   const [cloudinaryTestResult, setCloudinaryTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [showCloudinarySecret, setShowCloudinarySecret] = useState(false);
+  const [cloudinaryCloudName, setCloudinaryCloudName] = useState<string>(() => settings.cloudinary_cloud_name || '');
+  const [cloudinaryApiKey, setCloudinaryApiKey] = useState<string>(() => settings.cloudinary_api_key || '');
+  const [cloudinaryApiSecret, setCloudinaryApiSecret] = useState<string>(() => settings.cloudinary_api_secret || '');
+  const [cloudinaryUploadPreset, setCloudinaryUploadPreset] = useState<string>(() => settings.cloudinary_upload_preset || '');
   const [liveLogoUrl, setLiveLogoUrl] = useState<string>(() => settings.logo_url || settings.favicon_url || getEnvLogoUrl() || '');
   const [liveFaviconUrl, setLiveFaviconUrl] = useState<string>(() => settings.favicon_url || settings.logo_url || getEnvFaviconUrl() || '');
+
+  useEffect(() => {
+    setCloudinaryCloudName(settings.cloudinary_cloud_name || '');
+    setCloudinaryApiKey(settings.cloudinary_api_key || '');
+    setCloudinaryApiSecret(settings.cloudinary_api_secret || '');
+    setCloudinaryUploadPreset(settings.cloudinary_upload_preset || '');
+  }, [
+    settings.cloudinary_cloud_name,
+    settings.cloudinary_api_key,
+    settings.cloudinary_api_secret,
+    settings.cloudinary_upload_preset
+  ]);
 
   useEffect(() => {
     const nextLogo = settings.logo_url || settings.favicon_url || getEnvLogoUrl() || '';
@@ -105,14 +122,43 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
 
   const handleTestCloudinary = async (e: React.MouseEvent) => {
     e.preventDefault();
-    const form = (e.target as HTMLElement).closest('form');
-    if (!form) return;
+    const cleanField = (val?: string) => {
+      let s = (val || '').replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '').trim();
+      s = s.replace(/^["'`]+|["'`]+$/g, '').trim();
+      const prefixRe = /^CLOUDINARY_(?:CLOUD_NAME|API_KEY|API_SECRET|UPLOAD_PRESET|FOLDER|UPLOAD_FOLDER)\s*=\s*/i;
+      if (prefixRe.test(s)) {
+        s = s.replace(prefixRe, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
+      }
+      if (/^[•*\u25CF\u2022]{4,}$/.test(s) || s === '[REDACTED]' || s === '__MASKED__') return '';
+      return s;
+    };
 
-    const cleanField = (val?: string) => (val || '').trim().replace(/^["']+|["']+$/g, '').trim();
-    const cloudName = cleanField((form.querySelector('input[name="cloudinary_cloud_name"]') as HTMLInputElement)?.value);
-    const apiKey = cleanField((form.querySelector('input[name="cloudinary_api_key"]') as HTMLInputElement)?.value);
-    const apiSecret = cleanField((form.querySelector('input[name="cloudinary_api_secret"]') as HTMLInputElement)?.value);
-    const uploadPreset = cleanField((form.querySelector('input[name="cloudinary_upload_preset"]') as HTMLInputElement)?.value);
+    const formatClientCloudinaryErr = (rawMsg: string, mode: 'signed' | 'unsigned', extraNote?: string) => {
+      const base = String(rawMsg || '').trim() || 'Cloudinary rejected the request.';
+      const lower = base.toLowerCase();
+      let hint = '';
+      if (lower.includes('invalid signature')) {
+        hint = ' The API Secret did not match the signature expected by Cloudinary for this Cloud Name and API Key. Use the eye icon to verify there are no missing/extra characters or browser password-manager autofill, and confirm the API Key & Secret belong to the same Cloudinary account.';
+      } else if (lower.includes('unknown api key') || lower.includes('invalid api key')) {
+        hint = ' Verify the Cloudinary API Key from your Cloudinary Dashboard (Settings -> Access Keys) and make sure it matches this Cloud Name.';
+      } else if (lower.includes('invalid cloud_name') || lower.includes('cloud name')) {
+        hint = ' Verify the exact lowercase Cloud Name shown at the top of your Cloudinary Dashboard.';
+      } else if (lower.includes('upload preset') || (mode === 'unsigned' && lower.includes('preset'))) {
+        hint = ' Verify that the Upload Preset exists in Cloudinary (Settings -> Upload -> Upload presets) and its signing mode is set to "Unsigned".';
+      }
+      return `${base}${hint}${extraNote ? ` ${extraNote}` : ''}`;
+    };
+
+    const cloudName = cleanField(cloudinaryCloudName);
+    const apiKey = cleanField(cloudinaryApiKey);
+    const apiSecret = cleanField(cloudinaryApiSecret);
+    const uploadPreset = cleanField(cloudinaryUploadPreset);
+
+    // Keep inputs visibly normalized so admins see exactly what gets tested/saved
+    setCloudinaryCloudName(cloudName);
+    setCloudinaryApiKey(apiKey);
+    setCloudinaryApiSecret(apiSecret);
+    setCloudinaryUploadPreset(uploadPreset);
 
     setTestingCloudinary(true);
     setCloudinaryTestResult(null);
@@ -143,8 +189,6 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
             if (cloudName) {
               localStorage.setItem('cached_cloudinary_config', JSON.stringify({
                 cloud_name: cloudName,
-                api_key: apiKey,
-                api_secret: apiSecret,
                 upload_preset: uploadPreset,
                 updatedAt: Date.now()
               }));
@@ -158,9 +202,11 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
         // Network error reaching backend -> try direct client fallback if form fields exist
       }
 
+      // Only fall back to direct client upload when the backend test route is unreachable (0) or missing (404).
+      // Do NOT bypass 400 validation errors, 401 auth errors, or real Cloudinary rejections returned by the server.
       const shouldTryDirectFallback =
         Boolean(cloudName && ((apiKey && apiSecret) || uploadPreset)) &&
-        (serverStatus === 0 || serverStatus === 401 || serverStatus === 404 || serverStatus >= 500);
+        (serverStatus === 0 || serverStatus === 404);
 
       if (shouldTryDirectFallback) {
         const canvas = document.createElement('canvas');
@@ -168,10 +214,6 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
         canvas.height = 1;
         const testBlob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
         if (!testBlob) throw new Error('Could not create test image payload');
-
-        let verified = false;
-        let successMsg = '';
-        let lastErrMsg = '';
 
         if (apiKey && apiSecret) {
           const timestamp = Math.round(Date.now() / 1000);
@@ -191,14 +233,40 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
           const data = await res.json().catch(() => ({}));
 
           if (res.ok && data.secure_url) {
-            verified = true;
-            successMsg = `Successfully connected to Cloudinary cloud "${cloudName}"! Signed uploads verified successfully.`;
-          } else {
-            lastErrMsg = data.error?.message || `Signed test returned HTTP ${res.status}`;
+            const successMsg = `Successfully connected to Cloudinary cloud "${cloudName}"! Signed uploads verified successfully.`;
+            setCloudinaryTestResult({ success: true, message: successMsg });
+            toast('Cloudinary connection successful!', 'success');
+            try {
+              localStorage.setItem('cached_cloudinary_config', JSON.stringify({
+                cloud_name: cloudName,
+                upload_preset: uploadPreset,
+                updatedAt: Date.now()
+              }));
+            } catch (_) {}
+            return;
           }
+
+          const signedErr = data.error?.message || `Signed test returned HTTP ${res.status}`;
+          let extraNote = '';
+          if (uploadPreset) {
+            const pForm = new FormData();
+            pForm.append('file', testBlob, 'test_ping_preset.png');
+            pForm.append('upload_preset', uploadPreset);
+            const pRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
+              method: 'POST',
+              body: pForm
+            });
+            const pData = await pRes.json().catch(() => ({}));
+            if (pRes.ok && pData.secure_url) {
+              extraNote = `Note: Your unsigned upload preset "${uploadPreset}" DID succeed, so your Cloud Name and preset work — only the API Key/Secret pair failed validation.`;
+            } else if (pData?.error?.message) {
+              extraNote = `Fallback unsigned preset "${uploadPreset}" also failed: ${pData.error.message}`;
+            }
+          }
+          throw new Error(formatClientCloudinaryErr(signedErr, 'signed', extraNote));
         }
 
-        if (!verified && uploadPreset) {
+        if (uploadPreset) {
           const formData = new FormData();
           formData.append('file', testBlob, 'test_ping.png');
           formData.append('upload_preset', uploadPreset);
@@ -209,30 +277,19 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.secure_url) {
-            verified = true;
-            successMsg = `Successfully connected to Cloudinary cloud "${cloudName}"! Verified upload preset "${uploadPreset}".`;
-          } else if (!lastErrMsg) {
-            lastErrMsg = data.error?.message || `Preset test returned HTTP ${res.status}`;
+            const successMsg = `Successfully connected to Cloudinary cloud "${cloudName}"! Verified upload preset "${uploadPreset}".`;
+            setCloudinaryTestResult({ success: true, message: successMsg });
+            toast('Cloudinary connection successful!', 'success');
+            try {
+              localStorage.setItem('cached_cloudinary_config', JSON.stringify({
+                cloud_name: cloudName,
+                upload_preset: uploadPreset,
+                updatedAt: Date.now()
+              }));
+            } catch (_) {}
+            return;
           }
-        }
-
-        if (verified) {
-          setCloudinaryTestResult({ success: true, message: successMsg });
-          toast('Cloudinary connection successful!', 'success');
-          try {
-            localStorage.setItem('cached_cloudinary_config', JSON.stringify({
-              cloud_name: cloudName,
-              api_key: apiKey,
-              api_secret: apiSecret,
-              upload_preset: uploadPreset,
-              updatedAt: Date.now()
-            }));
-          } catch (_) {}
-          return;
-        }
-
-        if (lastErrMsg) {
-          throw new Error(lastErrMsg);
+          throw new Error(formatClientCloudinaryErr(data.error?.message || `Preset test returned HTTP ${res.status}`, 'unsigned'));
         }
       }
 
@@ -1069,7 +1126,12 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
             <input 
               type="text" 
               name="cloudinary_cloud_name" 
-              defaultValue={settings.cloudinary_cloud_name || ''} 
+              value={cloudinaryCloudName}
+              onChange={(e) => setCloudinaryCloudName(e.target.value)}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
               placeholder="Enter your Cloudinary Cloud Name" 
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-sm font-mono dark:text-white focus:ring-2 focus:ring-blue-500 transition-all" 
             />
@@ -1083,7 +1145,12 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
             <input 
               type="text" 
               name="cloudinary_api_key" 
-              defaultValue={settings.cloudinary_api_key || ''} 
+              value={cloudinaryApiKey}
+              onChange={(e) => setCloudinaryApiKey(e.target.value)}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
               placeholder="Enter your Cloudinary API Key" 
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-sm font-mono dark:text-white focus:ring-2 focus:ring-blue-500 transition-all" 
             />
@@ -1094,13 +1161,28 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
               Cloudinary API Secret
             </label>
-            <input 
-              type="password" 
-              name="cloudinary_api_secret" 
-              defaultValue={settings.cloudinary_api_secret || ''} 
-              placeholder="Enter your Cloudinary API Secret" 
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-sm font-mono dark:text-white focus:ring-2 focus:ring-blue-500 transition-all" 
-            />
+            <div className="relative">
+              <input 
+                type={showCloudinarySecret ? 'text' : 'password'}
+                name="cloudinary_api_secret" 
+                value={cloudinaryApiSecret}
+                onChange={(e) => setCloudinaryApiSecret(e.target.value)}
+                autoComplete="new-password"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Enter your Cloudinary API Secret" 
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 pr-10 text-sm font-mono dark:text-white focus:ring-2 focus:ring-blue-500 transition-all" 
+              />
+              <button
+                type="button"
+                onClick={() => setShowCloudinarySecret((prev) => !prev)}
+                aria-label={showCloudinarySecret ? 'Hide Cloudinary API Secret' : 'Show Cloudinary API Secret'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                {showCloudinarySecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             <span className="text-[11px] text-slate-400 mt-1 block">Stored securely in your encrypted settings. Never exposed to public users.</span>
           </div>
 
@@ -1111,7 +1193,12 @@ export const AdminSettingsTab = React.memo(({ settings: rawSettings, handleSaveS
             <input 
               type="text" 
               name="cloudinary_upload_preset" 
-              defaultValue={settings.cloudinary_upload_preset || ''} 
+              value={cloudinaryUploadPreset}
+              onChange={(e) => setCloudinaryUploadPreset(e.target.value)}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
               placeholder="e.g. uploads or ml_default" 
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-sm font-mono dark:text-white focus:ring-2 focus:ring-blue-500 transition-all" 
             />

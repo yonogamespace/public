@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AppConfig } from '../../types';
 import { getOptimizedImageUrl, getOptimizedImageSrcSet } from '../../seo/utils';
 import { preloadAppDetails } from '../../lib/preloadHelper';
+import { normalizeUrlSlugSegment } from '../../lib/urlNormalizer';
 
 interface NewAdditionsProps {
   loading?: boolean;
@@ -14,8 +15,12 @@ export default React.memo(function NewAdditions({ apps }: NewAdditionsProps) {
   const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
   if (newApps.length === 0) return null;
 
+  const isSsrInitial =
+    typeof window !== 'undefined' &&
+    Boolean((window as any).__SSR_PATH__ || (window as any).__INITIAL_DATA__?._ssrPath);
+
   return (
-    <aside data-nosnippet className="px-0 animate-fade-in">
+    <aside data-nosnippet className={isSsrInitial ? 'px-0' : 'px-0 animate-fade-in'}>
       <h2 className="text-base xs:text-lg sm:text-xl font-bold tracking-tight mb-2 xs:mb-3 mt-1.5 xs:mt-3 sm:mt-4 text-zinc-900 dark:text-zinc-100 px-0">
         New Additions
       </h2>
@@ -26,7 +31,7 @@ export default React.memo(function NewAdditions({ apps }: NewAdditionsProps) {
             className="flex-none w-[72px] xxs:w-[76px] xs:w-[82px] ml:w-[88px] sm:w-[98px] md:w-[106px] lg:w-[112px] snap-start"
           >
             <Link 
-              to={`/app/${app.slug}`} 
+              to={`/app/${encodeURIComponent(normalizeUrlSlugSegment(app.slug || app.id))}`} 
               state={{ fromCatalog: true }}
               onMouseEnter={() => preloadAppDetails(app.slug)}
               onFocus={() => preloadAppDetails(app.slug)}

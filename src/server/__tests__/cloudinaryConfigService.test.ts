@@ -241,3 +241,180 @@ test('uploadRouter endpoints handle env credentials, multipart uploads, JSON bas
   }
 });
 
+test('cleanCredentialValue handles invisible unicode, backticks, env prefixes, and masked placeholders without altering valid secrets', () => {
+  assert.equal(cleanCredentialValue('\u200B  "abc-123_XYZ=" \uFEFF'), 'abc-123_XYZ=');
+  assert.equal(cleanCredentialValue('CLOUDINARY_API_SECRET="my-real_Secret+1/2="'), 'my-real_Secret+1/2=');
+  assert.equal(cleanCredentialValue("`CLOUDINARY_CLOUD_NAME='demo-cloud'`"), 'demo-cloud');
+  assert.equal(cleanCredentialValue('••••••••••••'), '');
+  assert.equal(cleanCredentialValue('********'), '');
+  assert.equal(cleanCredentialValue('[REDACTED]'), '');
+  assert.equal(cleanCredentialValue('__MASKED__'), '');
+  assert.equal(cleanCredentialValue('aB3-cD4_eF5=gH6+iJ7'), 'aB3-cD4_eF5=gH6+iJ7');
+});
+
+test('SHA-1 signing matches across Node crypto, CryptoJS generateSha1, and Web Crypto', async () => {
+  const { generateSha1 } = await import('../../lib/cryptoUtils');
+  const payload = 'folder=uploads&timestamp=1700000000aB3-cD4_eF5=gH6+iJ7';
+  const nodeHex = crypto.createHash('sha1').update(payload, 'utf8').digest('hex');
+  const cryptoJsHex = generateSha1(payload);
+  const webBuf = await crypto.webcrypto.subtle.digest('SHA-1', new TextEncoder().encode(payload));
+  const webHex = Array.from(new Uint8Array(webBuf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  assert.equal(cryptoJsHex, nodeHex);
+  assert.equal(webHex, nodeHex);
+});
+
+test('formatCloudinaryAuthError appends actionable hints for common Cloudinary errors', async () => {
+  const { formatCloudinaryAuthError } = await import('../services/cloudinaryConfigService');
+  const sigErr = formatCloudinaryAuthError("Invalid Signature deadbeef. String to sign - 'timestamp=1'.", 'signed');
+  assert.match(sigErr, /Invalid Signature deadbeef/);
+  assert.match(sigErr, /API Secret did not match/i);
+  assert.match(sigErr, /autofill/i);
+
+  const keyErr = formatCloudinaryAuthError('Unknown API key 999', 'signed');
+  assert.match(keyErr, /Access Keys/i);
+
+  const cloudErr = formatCloudinaryAuthError('Invalid cloud_name bad-cloud', 'signed');
+  assert.match(cloudErr, /lowercase Cloud Name/i);
+
+  const presetErr = formatCloudinaryAuthError('Upload preset not found', 'unsigned');
+  assert.match(presetErr, /Unsigned/i);
+});
+
+test('upload/test strictly validates partial overrides, never falsely passes using another cloud, and reports signed-vs-preset diagnostics', async () => {
+  const express = (await import('express')).default;
+  const uploadRouter = (await import('../routes/uploadRoutes')).default;
+  const { clearCloudinaryConfigCache } = await import('../services/cloudinaryConfigService');
+
+  const prevEnv = {
+    CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
+    CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
+    CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+  };
+  const origFetch = globalThis.fetch;
+
+  clearCloudinaryConfigCache();
+  process.env.CLOUDINARY_CLOUD_NAME = 'env-cloud';
+  process.env.CLOUDINARY_API_KEY = '111111';
+  process.env.CLOUDINARY_API_SECRET = 'env-secret-ok';
+
+  globalThis.fetch = (async (input: any, init?: any) => {
+    const url = typeof input === 'string' ? input : input?.url || '';
+    if (url.includes('/typed-cloud/image/upload')) {
+      const body = init?.body as FormData;
+      if (body.get('signature')) {
+        return new Response(
+          JSON.stringify({
+            error: { message: "Invalid Signature deadbeef. String to sign - 'folder=uploads&timestamp=1700000000'." },
+          }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (body.get('upload_preset') === 'public_unsigned') {
+        return new Response(
+          JSON.stringify({
+            secure_url: 'https://res.cloudinary.com/typed-cloud/image/upload/v1/ok.png',
+            public_id: 'ok',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+    if (url.includes('/env-cloud/image/upload')) {
+      throw new Error('Must NOT fall back to env-cloud when user typed partial/invalid credentials');
+    }
+    return origFetch(input, init);
+  }) as typeof fetch;
+
+  const app = express();
+  app.use(express.json());
+  app.use(uploadRouter);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+
+  try {
+    // 1. Partial override (masked/empty secret) must return 400 and never silently test env-cloud
+    const partialRes = await origFetch(`${baseUrl}/api/v1/admin/upload/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cloud_name: 'typed-cloud',
+        api_key: '222222',
+        api_secret: '••••••••••••',
+        upload_preset: 'public_unsigned',
+      }),
+    });
+    assert.equal(partialRes.status, 400);
+    const partialJson: any = await partialRes.json();
+    assert.equal(partialJson.success, false);
+    assert.match(partialJson.error, /API Secret is required/i);
+
+    // 2. Signed failure with working unsigned preset must return failure honestly and note preset worked
+    const dualRes = await origFetch(`${baseUrl}/api/v1/admin/upload/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cloud_name: 'typed-cloud',
+        api_key: '222222',
+        api_secret: 'wrong_secret_value',
+        upload_preset: 'public_unsigned',
+      }),
+    });
+    assert.equal(dualRes.status, 401);
+    const dualJson: any = await dualRes.json();
+    assert.equal(dualJson.success, false);
+    assert.match(dualJson.error, /Invalid Signature/i);
+    assert.match(dualJson.error, /API Secret did not match/i);
+    assert.match(dualJson.error, /unsigned upload preset "public_unsigned" DID succeed/i);
+  } finally {
+    globalThis.fetch = origFetch;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    clearCloudinaryConfigCache();
+  }
+});
+
+test('Cloudflare Edge parity and client secret hygiene invariants for Cloudinary', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const root = process.cwd();
+  const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+  const edgeSrc = read('functions/api/[[catchall]].js');
+  assert.ok(edgeSrc.includes('isMultipartAdminUpload'));
+  assert.ok(edgeSrc.includes("url.pathname === '/api/v1/admin/upload/signature'"));
+  assert.ok(edgeSrc.includes("url.pathname === '/api/v1/admin/upload/test'"));
+  assert.ok(edgeSrc.includes('cloudinary_env_configured'));
+  assert.ok(edgeSrc.includes('resolveEdgeCloudinaryCreds'));
+  assert.ok(edgeSrc.includes('cleanEdgeCred'));
+  assert.ok(edgeSrc.includes('CLOUDINARY_URL'));
+
+  const settingsTabSrc = read('src/components/admin/AdminSettingsTab.tsx');
+  const settingsCacheCalls = settingsTabSrc.match(/localStorage\.setItem\('cached_cloudinary_config',[\s\S]*?\)\);/g) || [];
+  assert.ok(settingsCacheCalls.length >= 1);
+  for (const call of settingsCacheCalls) {
+    assert.equal(call.includes('api_secret'), false);
+    assert.equal(call.includes('api_key'), false);
+  }
+  assert.ok(settingsTabSrc.includes('autoComplete="new-password"'));
+  assert.ok(settingsTabSrc.includes('Show Cloudinary API Secret'));
+  assert.ok(settingsTabSrc.includes('serverStatus === 0 || serverStatus === 404'));
+
+  const imageUploadSrc = read('src/components/ImageUpload.tsx');
+  const imageUploadCacheCalls = imageUploadSrc.match(/localStorage\.setItem\('cached_cloudinary_config',[\s\S]*?\)\);/g) || [];
+  assert.ok(imageUploadCacheCalls.length >= 1);
+  for (const call of imageUploadCacheCalls) {
+    assert.equal(call.includes('api_secret'), false);
+    assert.equal(call.includes('api_key'), false);
+    assert.equal(call.includes('...cleaned'), false);
+  }
+  assert.ok(imageUploadSrc.includes('/api/v1/admin/settings/save-section'));
+});
+
+

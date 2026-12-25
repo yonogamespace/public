@@ -28,6 +28,14 @@ export type CloudinaryUploadParams =
       folder: string;
     };
 
+const CLOUDINARY_ENV_PREFIX_RE =
+  /^CLOUDINARY_(?:CLOUD_NAME|API_KEY|API_SECRET|UPLOAD_PRESET|FOLDER|UPLOAD_FOLDER)\s*=\s*/i;
+
+export function isMaskedCredentialPlaceholder(val: string): boolean {
+  if (!val) return false;
+  return /^[•*\u25CF\u2022]{4,}$/.test(val) || val === '[REDACTED]' || val === '__MASKED__';
+}
+
 export function cleanCredentialValue(raw: unknown): string {
   if (raw === undefined || raw === null) return '';
   let s = String(raw)
@@ -35,10 +43,50 @@ export function cleanCredentialValue(raw: unknown): string {
     .trim();
   // Strip wrapping quotes copied from .env files or secret managers
   s = s.replace(/^["'`]+|["'`]+$/g, '').trim();
-  if (!s || s === 'undefined' || s === 'null' || s.startsWith('YOUR_') || s.includes('replace_with_')) {
+  // Strip accidental env var assignment prefix (e.g. CLOUDINARY_API_SECRET=...)
+  if (CLOUDINARY_ENV_PREFIX_RE.test(s)) {
+    s = s.replace(CLOUDINARY_ENV_PREFIX_RE, '').trim();
+    s = s.replace(/^["'`]+|["'`]+$/g, '').trim();
+  }
+  if (
+    !s ||
+    s === 'undefined' ||
+    s === 'null' ||
+    s.startsWith('YOUR_') ||
+    s.includes('replace_with_') ||
+    isMaskedCredentialPlaceholder(s)
+  ) {
     return '';
   }
   return s;
+}
+
+export function formatCloudinaryAuthError(
+  rawMessage: string,
+  mode: 'signed' | 'unsigned',
+  extraNote?: string
+): string {
+  const base = String(rawMessage || '').trim() || 'Cloudinary rejected the request.';
+  const lower = base.toLowerCase();
+  let hint = '';
+
+  if (lower.includes('invalid signature')) {
+    hint =
+      ' The API Secret did not match the signature expected by Cloudinary for this Cloud Name and API Key. Verify there are no missing/extra characters or browser password-manager autofill in the API Secret field, and confirm the API Key & Secret belong to the same Cloudinary account.';
+  } else if (lower.includes('unknown api key') || lower.includes('invalid api key')) {
+    hint =
+      ' Verify the Cloudinary API Key from your Cloudinary Dashboard (Settings -> Access Keys) and make sure it matches this Cloud Name.';
+  } else if (lower.includes('invalid cloud_name') || lower.includes('cloud name')) {
+    hint =
+      ' Verify the exact lowercase Cloud Name shown at the top of your Cloudinary Dashboard (not your account email or display name).';
+  } else if (lower.includes('upload preset') || (mode === 'unsigned' && lower.includes('preset'))) {
+    hint =
+      ' Verify that the Upload Preset exists in Cloudinary (Settings -> Upload -> Upload presets) and its signing mode is set to "Unsigned".';
+  } else if (lower.includes('stale request')) {
+    hint = ' System clock appears out of sync with Cloudinary servers. Retry in a moment.';
+  }
+
+  return `${base}${hint}${extraNote ? ` ${extraNote}` : ''}`;
 }
 
 export function parseCloudinaryUrl(rawUrl: unknown): { cloudName: string; apiKey: string; apiSecret: string } {

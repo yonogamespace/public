@@ -1,4 +1,5 @@
 import { getOgImageUrl } from '../seo/utils';
+import { normalizeOrigin, buildCanonicalUrl } from './urlNormalizer';
 
 export { getOgImageUrl };
 
@@ -136,22 +137,7 @@ export function cleanSettingsMetaTitles<T extends Record<string, any>>(settings:
 declare const __APP_BUILD_ENV__: Record<string, string> | undefined;
 
 export function normalizeNonWwwDomain(domain: string): string {
-  if (!domain) return '';
-  let d = domain.trim().replace(/^["']+|["']+$/g, '').replace(/\/+$/, '');
-  if (!d) return '';
-  const hasHttp = /^https?:\/\//i.test(d);
-  if (!hasHttp) d = `https://${d}`;
-  try {
-    const parsed = new URL(d);
-    parsed.hostname = parsed.hostname.toLowerCase().replace(/^(?:www\.|admin\.|masterworld\.)+/i, '');
-    const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-    const protocol = isLocal ? parsed.protocol : 'https:';
-    return `${protocol}//${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}`;
-  } catch {
-    return d
-      .replace(/^http:\/\/(?!localhost|127\.0\.0\.1)/i, 'https://')
-      .replace(/^(https?:\/\/)?(?:www\.|admin\.|masterworld\.)+/i, '$1');
-  }
+  return normalizeOrigin(domain);
 }
 
 export function getConfiguredPrimaryDomain(): string {
@@ -190,50 +176,11 @@ export function getConfiguredPrimaryDomain(): string {
 
 export function getCleanCanonicalUrl(rawUrl?: string, fallbackPath: string = '/', overrideDomain?: string): string {
   const primaryDomain = (overrideDomain ? normalizeNonWwwDomain(overrideDomain) : '') || getConfiguredPrimaryDomain();
-  let input = (rawUrl || '').trim();
-
-  if (!input) {
-    const cleanPath = fallbackPath.split('?')[0].split('#')[0];
-    const formattedPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
-    input = primaryDomain ? `${primaryDomain}${formattedPath}` : formattedPath;
-  }
-
-  if (!primaryDomain) {
-    let clean = input.split('?')[0].split('#')[0];
-    clean = clean
-      .replace(/^http:\/\/(?!localhost|127\.0\.0\.1)/i, 'https://')
-      .replace(/^(https?:\/\/)(?:www\.|admin\.|masterworld\.)+/i, '$1');
-    if (clean.length > 1 && clean.endsWith('/')) {
-      clean = clean.slice(0, -1);
-    }
-    return clean;
-  }
-
-  try {
-    const parsed = new URL(input, primaryDomain);
-    const targetDomain = new URL(primaryDomain);
-
-    parsed.hostname = targetDomain.hostname.toLowerCase().replace(/^(?:www\.|admin\.|masterworld\.)+/i, '');
-    const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-    parsed.protocol = isLocal ? targetDomain.protocol : 'https:';
-
-    let pathname = parsed.pathname;
-    if (pathname.length > 1 && pathname.endsWith('/')) {
-      pathname = pathname.slice(0, -1);
-    }
-
-    return `${parsed.origin}${pathname}`;
-  } catch {
-    let clean = input.split('?')[0].split('#')[0];
-    clean = clean
-      .replace(/^http:\/\/(?!localhost|127\.0\.0\.1)/i, 'https://')
-      .replace(/^https?:\/\/[^\/]+/i, primaryDomain)
-      .replace(/^(https?:\/\/)(?:www\.|admin\.|masterworld\.)+/i, '$1');
-    if (clean.length > 1 && clean.endsWith('/')) {
-      clean = clean.slice(0, -1);
-    }
-    return clean || primaryDomain;
-  }
+  return buildCanonicalUrl({
+    rawUrl,
+    fallbackPath,
+    origin: primaryDomain
+  });
 }
 
 export function cleanFaqQuestion(q?: string): string {
@@ -431,6 +378,35 @@ export function getAllPublicCategories(settings?: any, apps?: any[]): string[] {
   return result;
 }
 
+export function findExistingCategoryNameFromSlug(
+  rawSlug: string,
+  settingsCategories?: string[],
+  apps?: any[],
+  categoryMetadata?: Record<string, any> | null
+): string | null {
+  let decoded = String(rawSlug || '');
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {}
+  const cleanSlug = categoryToSlug(decoded.replace(/^\/+|\/+$/g, ''));
+  if (!cleanSlug) return null;
+
+  const candidates = getAllPublicCategories({ categories: settingsCategories || [] }, apps);
+  const exact = candidates.find((c) => categoryToSlug(c) === cleanSlug);
+  if (exact) return exact;
+
+  if (categoryMetadata && typeof categoryMetadata === 'object' && !Array.isArray(categoryMetadata)) {
+    for (const [k, v] of Object.entries(categoryMetadata)) {
+      if (!v || typeof v !== 'object') continue;
+      if (categoryToSlug(k) === cleanSlug) {
+        return String((v as any).heading || k).trim() || null;
+      }
+    }
+  }
+
+  return null;
+}
+
 export function resolveCategoryNameFromSlug(
   rawSlug: string,
   settingsCategories?: string[],
@@ -439,8 +415,7 @@ export function resolveCategoryNameFromSlug(
   const cleanSlug = categoryToSlug(decodeURIComponent(String(rawSlug || '')).replace(/^\/+|\/+$/g, ''));
   if (!cleanSlug) return 'All Apps';
 
-  const candidates = getAllPublicCategories({ categories: settingsCategories || [] }, apps);
-  const exact = candidates.find((c) => categoryToSlug(c) === cleanSlug);
+  const exact = findExistingCategoryNameFromSlug(cleanSlug, settingsCategories, apps);
   if (exact) return exact;
 
   return cleanSlug

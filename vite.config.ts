@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import {defineConfig, loadEnv} from 'vite';
+import { normalizeOrigin } from './src/lib/urlNormalizer';
 
 function adminAuthDevPlugin(env: Record<string, string>) {
   const devAdminSecret = crypto.randomBytes(32).toString('hex');
@@ -427,7 +428,8 @@ function adminAuthDevPlugin(env: Record<string, string>) {
           const staticData = fs.existsSync(staticPath) ? JSON.parse(fs.readFileSync(staticPath, 'utf8')) : {};
           const reqHostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000').split(',')[0].trim();
           const reqProto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
-          const configuredHost = (env.PUBLIC_DOMAIN || env.VITE_PUBLIC_DOMAIN || process.env.PUBLIC_DOMAIN || process.env.VITE_PUBLIC_DOMAIN || '').trim().replace(/\/+$/, '');
+          const rawConfiguredHost = (env.PUBLIC_DOMAIN || env.VITE_PUBLIC_DOMAIN || process.env.PUBLIC_DOMAIN || process.env.VITE_PUBLIC_DOMAIN || '').trim();
+          const configuredHost = rawConfiguredHost ? normalizeOrigin(rawConfiguredHost) : '';
           const HOST = configuredHost || `${reqProto}://${reqHostHeader}`;
 
           if (req.url === '/robots.txt') {
@@ -1073,7 +1075,13 @@ export default defineConfig(({mode}) => {
         'lenis',
         'otpauth',
         'framer-motion',
-        'react-markdown'
+        'react-markdown',
+        'firebase/app',
+        'firebase/auth',
+        'firebase/firestore',
+        'firebase/storage',
+        'jspdf',
+        'recharts'
       ],
       force: false
     },

@@ -628,7 +628,8 @@ test('App Details LCP logo priority, deferred similar icons, font display=option
 
   const appHtml = renderAppDetails('nova-quest', richDataset.apps, richDataset.settings, []);
   assert.ok(appHtml.includes('decoding="sync"'), 'Main app icon must use decoding="sync" for fastest LCP paint');
-  assert.ok(appHtml.includes('data-defer-src="https://cdn.example.org/icons/star-sim.png"'), 'Similar app icons in SSR must defer eager fetching so they do not compete with the main app icon');
+  assert.ok(appHtml.includes('src="https://cdn.example.org/icons/star-sim.png"') && appHtml.includes('loading="lazy" decoding="async" fetchpriority="low"'), 'Similar app icons in SSR must render lazy img with low fetchpriority instead of empty grey deferred placeholders');
+  assert.ok(appHtml.includes('<form class="space-y-3.5">'), 'SSR review form must match hydrated ReviewForm markup 1:1');
   assert.ok(appHtml.includes('aria-label="Star Runner"'), 'Similar app links must expose explicit aria-label');
   assert.ok(appHtml.includes('<section aria-labelledby="ratings-reviews-heading"'), 'Reviews block must use semantic <section> linked to heading');
   assert.ok(appHtml.includes('id="ratings-reviews-heading"'), 'Ratings and reviews heading must have matching id');
@@ -1729,6 +1730,106 @@ test('360-degree Sitemap, RSS 2.0 discovery, future-date clamping, Last-Modified
   const ssrFooterHtml = renderFooter(fullCatalog.settings);
   assert.ok(publicFooterSrc.includes("to: '/faq'"), 'PublicFooter.tsx must link /faq so it is not orphaned');
   assert.ok(ssrFooterHtml.includes('href="/faq"'), 'SSR footer must link /faq for 1:1 crawler parity');
+});
+
+test('trailing-slash stability, vercel.json redirects/rewrites, and SSR-to-React DOM parity', async () => {
+  const rootDir = process.cwd();
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(rootDir, 'vercel.json'), 'utf8'));
+  assert.ok(Array.isArray(vercelCfg.redirects) && vercelCfg.redirects.length > 0, 'vercel.json must define permanent redirects');
+  const slashRedirect = vercelCfg.redirects.find(
+    (r: any) => r.source === '/:path+/' && r.destination === '/:path+' && r.statusCode === 301
+  );
+  assert.ok(slashRedirect, 'vercel.json must issue strict HTTP 301 to strip trailing slashes on non-root routes before rewrites');
+  assert.equal(slashRedirect.permanent, undefined, 'vercel.json trailing-slash redirect must use statusCode: 301 (not permanent: true which sends 308)');
+  const hasGatewayRewrite = (vercelCfg.rewrites || []).some(
+    (r: any) => r.source === '/moreinfo/(.*)' && r.destination === '/gateway.html'
+  );
+  assert.ok(hasGatewayRewrite, 'vercel.json must rewrite /moreinfo/(.*) to /gateway.html');
+
+  // Edge middleware must 301 strip trailing slashes on non-root public paths and never emit /masterworld/ in robots.txt
+  const { onRequest } = await import('../../../functions/_middleware.js');
+  const slashRes = await onRequest({
+    request: new Request('https://brand.test/app/sample-app/'),
+    env: {},
+    next: async () => new Response('ok', { status: 200 }),
+  });
+  assert.equal(slashRes.status, 301, 'Edge middleware must 301 redirect trailing-slash app URL');
+  assert.equal(slashRes.headers.get('location'), 'https://brand.test/app/sample-app');
+
+  const multiSlashRes = await onRequest({
+    request: new Request('https://brand.test/app/sample-app///?ref=nav'),
+    env: {},
+    next: async () => new Response('ok', { status: 200 }),
+  });
+  assert.equal(multiSlashRes.status, 301, 'Edge middleware must 301 collapse duplicate/trailing slashes');
+  assert.equal(multiSlashRes.headers.get('location'), 'https://brand.test/app/sample-app?ref=nav');
+
+  const edgeRobotsRes = await onRequest({
+    request: new Request('https://brand.test/robots.txt'),
+    env: {},
+    next: async () => new Response('not found', { status: 404 }),
+  });
+  const edgeRobotsTxt = await edgeRobotsRes.text();
+  assert.ok(!/masterworld/i.test(edgeRobotsTxt), 'Edge robots.txt must not leak /masterworld/');
+
+  // Edge 404 recovery must inject _ssrPath and window.__SSR_PATH__ to avoid review skeleton flash
+  const middlewareSrc = fs.readFileSync(path.join(rootDir, 'functions/_middleware.js'), 'utf8');
+  assert.ok(
+    middlewareSrc.includes('window.__SSR_PATH__') && middlewareSrc.includes('_ssrPath: initialData._ssrPath || canonicalPath'),
+    'Edge serveRecoveredSpa must emit window.__SSR_PATH__ and _ssrPath'
+  );
+
+  // Public interactive CSS seed must exist & remain isolated from /moreinfo gateway seed
+  const { PUBLIC_INTERACTIVE_CSS_SEED, GATEWAY_CSS_CLASS_SEED } = await import('../../seo/criticalCss');
+  assert.ok(PUBLIC_INTERACTIVE_CSS_SEED.includes('bg-blue-600') || PUBLIC_INTERACTIVE_CSS_SEED.length > 20, 'PUBLIC_INTERACTIVE_CSS_SEED must be populated');
+  assert.ok(!GATEWAY_CSS_CLASS_SEED.includes('ratings-reviews-heading'), 'Gateway CSS seed must stay isolated from public app sections');
+
+  // cssPruner must decode HTML entities in class attributes
+  const { extractHtmlClasses } = await import('../../seo/cssPruner');
+  const decodedClasses = extractHtmlClasses('<div class="[&amp;::-webkit-details-marker]:hidden data-[state=&#39;open&#39;]:block"></div>');
+  assert.ok(decodedClasses.has('[&::-webkit-details-marker]:hidden'), 'extractHtmlClasses must decode &amp;');
+  assert.ok(decodedClasses.has("data-[state='open']:block"), 'extractHtmlClasses must decode &#39;');
+
+  // SSR home must emit zero sr-only cloaked headings and zero animate-fade-in wrapper flash
+  const sampleApps = [
+    { id: 'a1', slug: 'alpha-app', name: 'Alpha App', category: 'Games', rating: 4.5, is_new: true, sync_to_public: true },
+  ];
+  const sampleDataset = {
+    apps: sampleApps,
+    news: [],
+    videos: [],
+    settings: { site_title: 'Test', categories: ['All Apps', 'Games'], hero_title_visible: false },
+  };
+  const ssrHome = await getPagePreRender('/', sampleDataset);
+  assert.ok(!/class="sr-only"/i.test(ssrHome), 'SSR home must not emit sr-only cloaked headings');
+  assert.ok(!ssrHome.includes('animate-fade-in'), 'SSR home New Additions must not replay animate-fade-in');
+
+  // #server-critical-css must strictly precede #vite-inline-css in both fresh and pre-inlined template modes
+  const { injectSeoTags } = await import('../../seoHelper');
+  const rawTpl = `<!doctype html><html><head><link rel="stylesheet" href="/assets/style-test.css"><!--INITIAL_DATA_SCRIPT--></head><body><div id="root"></div></body></html>`;
+  const appInjected = await injectSeoTags(rawTpl, '/app/alpha-app', 'https://brand.test', '', sampleDataset);
+  assert.equal(appInjected.canonicalUrl, 'https://brand.test/app/alpha-app', '/app/alpha-app canonical must omit trailing slash');
+  assert.ok(!appInjected.html.includes('/app/alpha-app/'), 'SSR /app/alpha-app HTML must not contain trailing-slash self URL');
+  const critIdx = appInjected.html.indexOf('id="server-critical-css"');
+  const inlineIdx = appInjected.html.indexOf('id="vite-inline-css"');
+  assert.ok(critIdx !== -1 && inlineIdx !== -1 && critIdx < inlineIdx, '#server-critical-css must precede #vite-inline-css');
+
+  const preInlinedTpl = `<!doctype html><html><head><style id="vite-inline-css">.a{color:red}</style><!--INITIAL_DATA_SCRIPT--></head><body><div id="root"></div></body></html>`;
+  const preInlinedRes = await injectSeoTags(preInlinedTpl, '/app/alpha-app', 'https://brand.test', '', sampleDataset);
+  const preCritIdx = preInlinedRes.html.indexOf('id="server-critical-css"');
+  const preInlineIdx = preInlinedRes.html.indexOf('id="vite-inline-css"');
+  assert.ok(preCritIdx !== -1 && preInlineIdx !== -1 && preCritIdx < preInlineIdx, '#server-critical-css must precede pre-inlined #vite-inline-css');
+
+  // Header logo fetchPriority on /app/ must match SSR (auto)
+  const headerSrc = fs.readFileSync(path.join(rootDir, 'src/components/public/PublicHeader.tsx'), 'utf8');
+  assert.ok(
+    headerSrc.includes("fetchPriority={cleanPathname.startsWith('/app/') ? 'auto' : 'high'}"),
+    'PublicHeader.tsx must align fetchPriority with SSR common.ts on /app/ routes'
+  );
+
+  // /app/:slug initial data must always include appReviews seed (even empty) to avoid client skeleton flash
+  const appSeed = optimizeInitialDataForRoute(sampleDataset, '/app/alpha-app', sampleApps[0], null, null);
+  assert.ok(appSeed && 'appReviews' in appSeed, 'initialDataOptimizer must emit appReviews on /app/:slug to prevent review skeleton flash');
 });
 
 

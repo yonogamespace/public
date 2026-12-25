@@ -411,8 +411,17 @@ export const AdminTabContent = ({
             } catch (_) {}
           }
 
-          const cleanCloudinaryField = (raw: unknown) =>
-            typeof raw === 'string' ? raw.trim().replace(/^["']+|["']+$/g, '').trim() : '';
+          const cleanCloudinaryField = (raw: unknown) => {
+            if (typeof raw !== 'string') return '';
+            let s = raw.replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '').trim();
+            s = s.replace(/^["'`]+|["'`]+$/g, '').trim();
+            const prefixRe = /^CLOUDINARY_(?:CLOUD_NAME|API_KEY|API_SECRET|UPLOAD_PRESET|FOLDER|UPLOAD_FOLDER)\s*=\s*/i;
+            if (prefixRe.test(s)) {
+              s = s.replace(prefixRe, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
+            }
+            if (/^[•*\u25CF\u2022]{4,}$/.test(s) || s === '[REDACTED]' || s === '__MASKED__') return '';
+            return s;
+          };
           updatedSettings.cloudinary_cloud_name = cleanCloudinaryField(updatedSettings.cloudinary_cloud_name);
           updatedSettings.cloudinary_api_key = cleanCloudinaryField(updatedSettings.cloudinary_api_key);
           updatedSettings.cloudinary_api_secret = cleanCloudinaryField(updatedSettings.cloudinary_api_secret);

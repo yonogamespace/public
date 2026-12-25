@@ -3,5 +3,5 @@
   <ShortName>Search</ShortName>
   <Description>Search applications</Description>
   <InputEncoding>UTF-8</InputEncoding>
-  <Url type="text/html" template="https://my.yonogamespace.com/?q={searchTerms}"/>
+  <Url type="text/html" template="https://example.com/?q={searchTerms}"/>
 </OpenSearchDescription>

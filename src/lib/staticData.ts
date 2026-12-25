@@ -35,7 +35,6 @@ export interface GlobalSettings {
   report_removal_content?: string;
   important_notice?: string;
   categories: string[];
-  category_metadata?: Record<string, { meta_title?: string; meta_description?: string; heading?: string; description?: string }>;
   banners: Banner[];
   last_updated?: string;
   secure_index_title?: string;
@@ -77,10 +76,6 @@ export interface GlobalSettings {
   news_meta_description?: string;
   videos_meta_title?: string;
   videos_meta_description?: string;
-  categories_meta_title?: string;
-  categories_meta_description?: string;
-  new_apps_meta_title?: string;
-  new_apps_meta_description?: string;
 }
 
 export interface NewsItem {
@@ -191,53 +186,7 @@ export interface VideoItem {
   is_draft?: boolean;
 }
 
-export const mockApps: any[] = [
-  {
-    "canonical_url": "/app/alamin-laskar",
-    "features_html": "",
-    "id": "lcaw2u343",
-    "is_coming_soon": false,
-    "seo_title": "",
-    "release_notes": "",
-    "category": "General",
-    "rating": 5,
-    "developer": "Admin",
-    "description_html": "",
-    "is_new": true,
-    "yellow_box_msg": "",
-    "og_image_url": "",
-    "review_count": 0,
-    "file_size": "Unknown",
-    "screenshots_json": "[]",
-    "faqs": [],
-    "sync_to_public": true,
-    "seo_description": "",
-    "screenshots": [],
-    "slug": "alamin-laskar",
-    "reviews": 0,
-    "meta_description": "",
-    "faqs_json": "[]",
-    "idea_box_msg": "",
-    "created_at": "2026-12-25T13:05:57.858Z",
-    "custom_admin_box_heading": "",
-    "icon_url": "",
-    "publish_date": "",
-    "updated_at": "2026-12-25T13:05:59.980Z",
-    "name": "Alamin laskar",
-    "serial_number": 1,
-    "red_box_msg": "",
-    "target_region": "",
-    "meta_title": "",
-    "custom_admin_box_html": "",
-    "is_hot": false,
-    "video_url": "",
-    "seo_keywords": "",
-    "safety_status": "Verified",
-    "version": "1.0",
-    "has_secure_link": false,
-    "link_configured": false
-  }
-];
+export const mockApps: any[] = [];
 
 export const saveMockApps = (apps: any[]) => {
   try {
@@ -261,11 +210,30 @@ export const mockSettings: any = {
   "ticker_text": "",
   "animations_enabled": true,
   "categories": [],
-  "category_metadata": {},
   "banners": [],
   "quick_links": [],
   "website_faqs": [],
   "developers": [],
+  "site_description": "",
+  "site_tagline": "",
+  "primary_color": "#10b981",
+  "contact_email": "",
+  "telegram_url": "",
+  "youtube_url": "",
+  "twitter_url": "",
+  "facebook_url": "",
+  "instagram_url": "",
+  "footer_text": "",
+  "copyright_text": "",
+  "seo_title": "",
+  "seo_description": "",
+  "seo_keywords": "",
+  "og_image": "",
+  "custom_head_scripts": "",
+  "maintenance_mode": false,
+  "last_updated": "",
+  "site_name": "",
+  "canonical_domain": "",
   "privacy_content": "",
   "terms_content": "",
   "responsibility_content": "",

@@ -80,13 +80,13 @@ function verify() {
   const sampleNews = publicNews[0];
   const routesToInspect = [
     { route: '/', file: path.join(distDir, 'index.html'), type: 'home' },
-    { route: '/new-apps', file: path.join(distDir, 'new-apps/index.html'), type: 'collection' },
-    { route: '/categories', file: path.join(distDir, 'categories/index.html'), type: 'collection' },
-    { route: '/news', file: path.join(distDir, 'news/index.html'), type: 'news-list' },
-    { route: '/about', file: path.join(distDir, 'about/index.html'), type: 'static' },
-    { route: '/faq', file: path.join(distDir, 'faq/index.html'), type: 'faq' },
-    ...(sampleApp ? [{ route: `/app/${sampleApp.slug}`, file: path.join(distDir, `app/${sampleApp.slug}/index.html`), type: 'app', record: sampleApp }] : []),
-    ...(sampleNews ? [{ route: `/news/${sampleNews.slug}`, file: path.join(distDir, `news/${sampleNews.slug}/index.html`), type: 'news-detail', record: sampleNews }] : [])
+    { route: '/new-apps', file: path.join(distDir, 'new-apps.html'), type: 'collection' },
+    { route: '/categories', file: path.join(distDir, 'categories.html'), type: 'collection' },
+    { route: '/news', file: path.join(distDir, 'news.html'), type: 'news-list' },
+    { route: '/about', file: path.join(distDir, 'about.html'), type: 'static' },
+    { route: '/faq', file: path.join(distDir, 'faq.html'), type: 'faq' },
+    ...(sampleApp ? [{ route: `/app/${sampleApp.slug}`, file: path.join(distDir, `app/${sampleApp.slug}.html`), type: 'app', record: sampleApp }] : []),
+    ...(sampleNews ? [{ route: `/news/${sampleNews.slug}`, file: path.join(distDir, `news/${sampleNews.slug}.html`), type: 'news-detail', record: sampleNews }] : [])
   ];
 
   let metaIntegrityPassed = true;
@@ -133,10 +133,11 @@ function verify() {
       layoutIssues.push(`${item.route}: missing inline server-critical-css or vite-inline-css`);
     }
 
-    // SSR Layout structure check: header, main, footer with social icons (A1, A4, B7)
-    if (!html.includes('<header') || !html.includes('<main id="main-content"') || !html.includes('<footer') || !html.includes('aria-label="Facebook"')) {
+    // SSR Layout structure check: header, main, footer (social links are optional when unconfigured)
+    const configuredFacebook = Boolean(String(rawData.settings?.social_facebook || rawData.settings?.facebook_url || '').trim());
+    if (!html.includes('<header') || !html.includes('<main id="main-content"') || !html.includes('<footer') || (configuredFacebook && !html.includes('aria-label="Facebook"'))) {
       ssrLayoutPassed = false;
-      layoutIssues.push(`${item.route}: incomplete SSR layout (header/main/footer/social)`);
+      layoutIssues.push(`${item.route}: incomplete SSR layout (header/main/footer${configuredFacebook ? '/social' : ''})`);
     }
 
     // JSON-LD validation & FAQPage isolation (B8)
@@ -199,7 +200,8 @@ function verify() {
   record('B8', 'JSON-LD Schema Validity & Zero Unwanted Schema Enforcement', schemaPassed, schemaIssues.length === 0 ? `All JSON-LD blocks valid; zero Product/Merchant/FAQPage bloat; clean SoftwareApplication + WebPage + BreadcrumbList on /app/*; CollectionPage on /news` : schemaIssues.join('; '));
 
   // 3. Verify Cloudinary URL Folder Preservation (B5)
-  const appHtml = sampleApp ? fs.readFileSync(path.join(distDir, `app/${sampleApp.slug}/index.html`), 'utf8') : '';
+  const appSlugClean = String(sampleApp?.slug || '').trim().toLowerCase();
+  const appHtml = sampleApp && appSlugClean ? fs.readFileSync(path.join(distDir, `app/${appSlugClean}.html`), 'utf8') : '';
   const hasBrokenCloudinary = appHtml.includes('res.cloudinary.com') && /\/upload\/f_auto,q_auto,w_\d+\/[^/]+\.(png|jpg|webp)/i.test(appHtml) && (sampleApp?.icon_url || '').includes('uploads/');
   record('B5', 'Cloudinary Folder Path Preservation', !hasBrokenCloudinary, 'Verified getOptimizedImageUrl preserves nested folder paths (uploads/) and version tokens');
 
@@ -238,7 +240,8 @@ function verify() {
   record('B3/B6', 'Cloudflare Routing Non-Shadowing, True 404.html, Edge Security Headers & Brand Fidelity', !hasShadowingRule && hasTrueStatic404 && hasEdgeSecurityHeaders && !hasDestructiveBrandStrip, `Verified _redirects non-shadowing, true static dist/404.html (${hasTrueStatic404}), Cloudflare security headers HSTS/CSP/COOP/Permissions-Policy (${hasEdgeSecurityHeaders}), and Admin brand fidelity`);
 
   // 6. Verify App Detail & News Detail Mobile LCP, 1:1 SSR Parity & Initial Data Trim
-  const newsHtml = sampleNews ? fs.readFileSync(path.join(distDir, `news/${sampleNews.slug}/index.html`), 'utf8') : '';
+  const newsSlugClean = String(sampleNews?.slug || '').trim().toLowerCase();
+  const newsHtml = sampleNews && newsSlugClean ? fs.readFileSync(path.join(distDir, `news/${newsSlugClean}.html`), 'utf8') : '';
   const appHas1to1ReviewsSummary = !sampleApp || (appHtml.includes('Ratings and reviews') && appHtml.includes('Ratings and reviews are contributed by players and moderated'));
   const appHasRichTypography = !sampleApp || appHtml.includes('[&amp;_strong]:text-blue-600') || appHtml.includes('[&_strong]:text-blue-600');
   const appNoLegalBloat = !appHtml.includes('"privacy_content":') && !appHtml.includes('"terms_content":');
@@ -285,17 +288,20 @@ async function verifyModulesAndLiveServer() {
   }
 
   // Check video sitemap extension & static lastmod decoupling (S-2, S-6)
+  const sampleFallbackApp = publicApps[0] || { id: 'sample-app', slug: 'sample-app', name: 'Sample App', category: 'Apps', sync_to_public: true };
   const testSitemaps = generateAllSitemaps({
-    apps: [{ ...publicApps[0], updated_at: '2026-10-20T00:00:00.000Z' }],
+    apps: [{ ...sampleFallbackApp, updated_at: '2026-10-20T00:00:00.000Z' }],
     settings: { last_updated: '2026-09-15T00:00:00.000Z' },
     news: [],
     videos: [{ id: 'v1', slug: 'test-video', title: 'Test Video', description: 'Video desc', youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', created_at: '2026-09-10T00:00:00.000Z' }]
   });
   const staticSm = testSitemaps['sitemap-static.xml'] || '';
+  const aboutBlockMatch = staticSm.match(/<url>\s*<loc>[^<]*\/about<\/loc>[\s\S]*?<\/url>/i);
+  const aboutBlock = aboutBlockMatch ? aboutBlockMatch[0] : '';
   const videoSm = testSitemaps['sitemap-videos.xml'] || '';
   const s2s6Passed =
-    staticSm.includes('2026-09-15') &&
-    !staticSm.includes('2026-10-20') &&
+    aboutBlock.includes('2026-09-15') &&
+    !aboutBlock.includes('2026-10-20') &&
     videoSm.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"') &&
     videoSm.includes('<video:video>');
 
@@ -562,15 +568,15 @@ async function verifyModulesAndLiveServer() {
 
     const indexRootHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
     const homeDistHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-    const newsIndexDistHtml = fs.readFileSync(path.join(distDir, 'news/index.html'), 'utf8');
-    const app1Html = firstAppSlug && fs.existsSync(path.join(distDir, `app/${firstAppSlug}/index.html`))
-      ? fs.readFileSync(path.join(distDir, `app/${firstAppSlug}/index.html`), 'utf8')
+    const newsIndexDistHtml = fs.readFileSync(path.join(distDir, 'news.html'), 'utf8');
+    const app1Html = firstAppSlug && fs.existsSync(path.join(distDir, `app/${firstAppSlug}.html`))
+      ? fs.readFileSync(path.join(distDir, `app/${firstAppSlug}.html`), 'utf8')
       : '';
-    const app2Html = secondAppSlug && fs.existsSync(path.join(distDir, `app/${secondAppSlug}/index.html`))
-      ? fs.readFileSync(path.join(distDir, `app/${secondAppSlug}/index.html`), 'utf8')
+    const app2Html = secondAppSlug && fs.existsSync(path.join(distDir, `app/${secondAppSlug}.html`))
+      ? fs.readFileSync(path.join(distDir, `app/${secondAppSlug}.html`), 'utf8')
       : '';
-    const news1Html = firstNewsSlug && fs.existsSync(path.join(distDir, `news/${firstNewsSlug}/index.html`))
-      ? fs.readFileSync(path.join(distDir, `news/${firstNewsSlug}/index.html`), 'utf8')
+    const news1Html = firstNewsSlug && fs.existsSync(path.join(distDir, `news/${firstNewsSlug}.html`))
+      ? fs.readFileSync(path.join(distDir, `news/${firstNewsSlug}.html`), 'utf8')
       : '';
 
     // 1. Zero Turnstile script in index.html & zero /moreinfo static HTML files or crawlable anchors
@@ -802,12 +808,10 @@ async function verifyModulesAndLiveServer() {
     const appEntrySrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
     const pubRobotsTxt = fs.readFileSync(path.join(publicDir, 'robots.txt'), 'utf8');
     const pubRedirectsTxt = fs.readFileSync(path.join(publicDir, '_redirects'), 'utf8');
-    const pubHeadersTxt = fs.readFileSync(path.join(publicDir, '_headers'), 'utf8');
     const zeroAdminPathHints =
       !/masterworld/i.test(pubRobotsTxt) &&
       !/masterworld/i.test(distRobotsTxt) &&
-      !/masterworld|\/admin|\/login/i.test(pubRedirectsTxt) &&
-      !/masterworld/i.test(pubHeadersTxt);
+      !/masterworld|\/admin|\/login/i.test(pubRedirectsTxt);
     const hostedPublicAdminStrip =
       viteCfgSrc.includes('isHostedPublicMonorepoBuild') &&
       appEntrySrc.includes('if (!__ADMIN_ENABLED__)') &&

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Star, ShieldCheck, MoreVertical, Share2, Flag } from 'lucide-react';
 import { getOptimizedImageUrl, getOptimizedImageSrcSet } from '../../seo/utils';
 import { preloadAppDetails } from '../../lib/preloadHelper';
+import { normalizeUrlSlugSegment } from '../../lib/urlNormalizer';
 
 const AppOptionsMenu = ({ app, onMenuToggle }: { app: any; onMenuToggle?: (isOpen: boolean) => void }) => {
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -65,7 +66,7 @@ const AppOptionsMenu = ({ app, onMenuToggle }: { app: any; onMenuToggle?: (isOpe
   const handleShare = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const appUrl = `${window.location.origin}/app/${app.slug}`;
+    const appUrl = `${window.location.origin}/app/${encodeURIComponent(normalizeUrlSlugSegment(app.slug || app.id))}`;
     const shareTitle = app.seo_title || app.meta_title || app.name;
     const confirmCopied = () => {
       setCopied(true);
@@ -165,7 +166,7 @@ const CatalogAppRow = React.memo(({ app, displayIndex, eager }: { app: any; disp
   return (
     <div className={`relative group ${isMenuOpen ? 'z-[100]' : 'z-1'}`}>
       <Link
-        to={`/app/${app.slug}`}
+        to={`/app/${encodeURIComponent(normalizeUrlSlugSegment(app.slug || app.id))}`}
         state={{ fromCatalog: true }}
         onMouseEnter={() => preloadAppDetails(app)}
         onFocus={() => preloadAppDetails(app)}
@@ -224,9 +225,9 @@ const CatalogAppRow = React.memo(({ app, displayIndex, eager }: { app: any; disp
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
-          <h3 className="font-semibold text-[14px] xs:text-[15px] ml:text-[15.5px] sm:text-[16px] tracking-tight text-zinc-900 dark:text-zinc-100 truncate w-full">
+          <h2 className="font-semibold text-[14px] xs:text-[15px] ml:text-[15.5px] sm:text-[16px] tracking-tight text-zinc-900 dark:text-zinc-100 truncate w-full">
             {app.name}
-          </h3>
+          </h2>
           {app.category && (
             <div className="text-[12px] ml:text-[12.5px] sm:text-[13px] font-normal text-zinc-500 dark:text-zinc-400 truncate">
               {app.category}

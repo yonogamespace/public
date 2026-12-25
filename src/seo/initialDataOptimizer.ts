@@ -3,6 +3,7 @@ import { structureHtmlFragment } from '../lib/safeHtmlPublic';
 import { computeSimilarApps, checkAppIsNew, checkAppIsHot } from '../lib/slugResolver';
 import { getNextNewsChain, resolveRelatedAppForNews, getRelatedNewsForApp } from '../lib/newsUtils';
 import { isPublicReadyApp, isPublicReadyNews } from '../lib/seoUtils';
+import { normalizeUrlSlugSegment, buildCanonicalUrl } from '../lib/urlNormalizer';
 
 export function optimizeInitialDataForRoute(
   data: any,
@@ -137,7 +138,7 @@ export function optimizeInitialDataForRoute(
       meta_description: targetApp.meta_description || '',
       seo_keywords: targetApp.seo_keywords || '',
       og_image_url: targetApp.og_image_url || '',
-      canonical_url: targetApp.slug ? `/app/${String(targetApp.slug).trim().toLowerCase()}` : '',
+      canonical_url: targetApp.slug ? `/app/${normalizeUrlSlugSegment(String(targetApp.slug))}` : '',
       description_html: targetApp.description_html ? structureHtmlFragment(String(targetApp.description_html)) : '',
       features_html: targetApp.features_html ? structureHtmlFragment(String(targetApp.features_html)) : '',
       screenshots: Array.isArray(targetApp.screenshots) ? targetApp.screenshots : [],
@@ -280,7 +281,7 @@ export function optimizeInitialDataForRoute(
           meta_description: app.meta_description || '',
           seo_keywords: app.seo_keywords || '',
           og_image_url: app.og_image_url || '',
-          canonical_url: app.slug ? `/app/${String(app.slug).trim().toLowerCase()}` : '',
+          canonical_url: app.slug ? `/app/${normalizeUrlSlugSegment(String(app.slug))}` : '',
           description_html: app.description_html ? structureHtmlFragment(String(app.description_html)) : '',
           features_html: app.features_html ? structureHtmlFragment(String(app.features_html)) : '',
           screenshots: Array.isArray(app.screenshots) ? app.screenshots : [],
@@ -360,7 +361,7 @@ export function optimizeInitialDataForRoute(
         seo_title: app.seo_title || '',
         seo_description: app.seo_description || '',
         ...(app.seo_keywords ? { seo_keywords: app.seo_keywords } : {}),
-        canonical_url: app.slug ? `/app/${String(app.slug).trim().toLowerCase()}` : '',
+        canonical_url: app.slug ? `/app/${normalizeUrlSlugSegment(String(app.slug))}` : '',
         has_secure_link: hasSecureLink,
         link_configured: hasSecureLink,
         _isTrimmed: true
@@ -404,7 +405,7 @@ export function optimizeInitialDataForRoute(
       seo_description: item.seo_description || item.meta_description || '',
       meta_description: item.meta_description || item.seo_description || '',
       seo_keywords: item.seo_keywords || '',
-      canonical_url: item.canonical_url || '',
+      canonical_url: item.canonical_url ? buildCanonicalUrl({ rawUrl: String(item.canonical_url) }) : '',
       target_region: item.target_region || '',
       link: item.link || '',
       tags: Array.isArray(item.tags) ? item.tags : [],
@@ -605,14 +606,14 @@ export function optimizeInitialDataForRoute(
   }
 
   let appReviewsData: any = null;
-  if (seoReviewsFeed && (targetAppSlug || targetAppId)) {
-    const revList = Array.isArray(seoReviewsFeed.reviews) ? seoReviewsFeed.reviews : [];
-    const totalCount = Number(seoReviewsFeed.stats?.totalReviews) || revList.length;
+  if ((seoReviewsFeed || isAppDetailPage) && (targetAppSlug || targetAppId)) {
+    const revList = Array.isArray(seoReviewsFeed?.reviews) ? seoReviewsFeed.reviews : [];
+    const totalCount = Number(seoReviewsFeed?.stats?.totalReviews) || revList.length;
     appReviewsData = {
       appId: targetAppId,
       appSlug: targetAppSlug,
       reviews: revList.slice(0, 5),
-      stats: seoReviewsFeed.stats || null,
+      stats: seoReviewsFeed?.stats || null,
       hasMore: totalCount > 5
     };
   }

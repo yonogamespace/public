@@ -23,6 +23,7 @@ import {
   categoryToSlug
 } from '../src/lib/seoUtils';
 import { getAllSiteIconUrls, isPngBytes, wrapPngsInIco } from '../src/seo/utils';
+import { normalizeUrlSlugSegment } from '../src/lib/urlNormalizer';
 import { safeDecrypt, safeEncrypt, getAesSecret } from '../src/lib/cryptoUtils';
 import { pruneCssForHtml } from '../src/seo/cssPruner';
 import { GATEWAY_CSS_CLASS_SEED, GATEWAY_TURNSTILE_HEAD_TAGS } from '../src/seo/criticalCss';
@@ -70,7 +71,7 @@ function sanitizePublicApp(app: any): any {
     copy.url = '';
   }
   if (typeof copy.slug === 'string') {
-    copy.slug = copy.slug.trim().replace(/^\/+|\/+$/g, '');
+    copy.slug = normalizeUrlSlugSegment(copy.slug);
   }
   if (copy.slug) {
     copy.canonical_url = `/app/${copy.slug}`;
@@ -90,7 +91,7 @@ function sanitizePublicNews(newsItem: any): any {
   if (!newsItem || typeof newsItem !== 'object') return newsItem;
   const copy = { ...newsItem };
   if (typeof copy.slug === 'string') {
-    copy.slug = copy.slug.trim().replace(/^\/+|\/+$/g, '');
+    copy.slug = normalizeUrlSlugSegment(copy.slug);
   }
   if (copy.slug) {
     copy.canonical_url = `/news/${copy.slug}`;
@@ -600,32 +601,39 @@ async function prerender() {
     const data = await syncStaticDataAndSitemaps();
     const HOST = resolveBuildHost(data.settings);
     
-    // Helper to generate both directory index.html and direct .html file for any route
+    // Helper to generate canonical flat .html files ONLY (e.g. dist/app/example.html).
+    // CRITICAL: Never emit directory index.html (dist/app/example/index.html) because Cloudflare Pages
+    // automatically 308-redirects /app/example -> /app/example/ when only a directory index exists,
+    // fighting canonical tags, sitemaps, and Link headers that strictly omit trailing slashes.
+    // Flat .html files serve /app/example with HTTP 200 OK on Cloudflare Pages, Vercel, and Firebase Hosting
+    // while keeping the file count at 1 file per route (safely under Cloudflare Pages' 20,000-file cap).
     const generateRoute = async (routePath: string) => {
-      console.log(`Prerendering route: ${routePath}`);
+      const normalizedRoute = routePath.trim().replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+      console.log(`Prerendering route: ${normalizedRoute}`);
       // Prerender static HTML with route-pruned inline CSS for sub-1s FCP/LCP and 0ms FOUC
-      const seoRes = await injectSeoTags(rawDistTemplate, routePath, HOST, '', data);
+      const seoRes = await injectSeoTags(rawDistTemplate, normalizedRoute, HOST, '', data);
       const template = typeof seoRes === 'string' ? seoRes : seoRes.html;
-      
-      const cleanRoute = (routePath.startsWith('/') ? routePath.substring(1) : routePath).trim().replace(/\/+$/, '');
-      const targetDir = path.join(distPath, cleanRoute);
-      if (!fs.existsSync(targetDir)) {
-        fs.mkdirSync(targetDir, { recursive: true });
-      }
-      // 1. Directory index.html (canonical for Cloudflare Pages & directory URLs: /app/example/index.html)
-      fs.writeFileSync(path.join(targetDir, 'index.html'), template, 'utf-8');
 
-      // 2. Direct clean .html file (for clean URLs on Vercel Edge CDN: /app/example.html).
-      // On Cloudflare Pages CI (CF_PAGES=1, not Vercel), omit the duplicate sibling .html file
-      // so large catalogs stay comfortably under Cloudflare Pages' 20,000-file deployment cap.
-      const isCloudflarePagesOnly = process.env.CF_PAGES === '1' && process.env.VERCEL !== '1';
-      if (!isCloudflarePagesOnly) {
-        const directHtmlPath = path.join(distPath, `${cleanRoute}.html`);
-        const directHtmlDir = path.dirname(directHtmlPath);
-        if (!fs.existsSync(directHtmlDir)) {
-          fs.mkdirSync(directHtmlDir, { recursive: true });
-        }
-        fs.writeFileSync(directHtmlPath, template, 'utf-8');
+      const cleanRoute = (normalizedRoute.startsWith('/') ? normalizedRoute.substring(1) : normalizedRoute)
+        .trim()
+        .replace(/\/+$/, '');
+      if (!cleanRoute) return;
+
+      const directHtmlPath = path.join(distPath, `${cleanRoute}.html`);
+      const directHtmlDir = path.dirname(directHtmlPath);
+      if (!fs.existsSync(directHtmlDir)) {
+        fs.mkdirSync(directHtmlDir, { recursive: true });
+      }
+      fs.writeFileSync(directHtmlPath, template, 'utf-8');
+
+      // Remove any stale directory index.html from previous builds so no CDN ever serves /slug/
+      const staleDir = path.join(distPath, cleanRoute);
+      const staleIndex = path.join(staleDir, 'index.html');
+      if (fs.existsSync(staleIndex)) {
+        try { fs.unlinkSync(staleIndex); } catch (_) {}
+        try {
+          if (fs.readdirSync(staleDir).length === 0) fs.rmdirSync(staleDir);
+        } catch (_) {}
       }
     };
 
@@ -652,13 +660,15 @@ async function prerender() {
     if (!fs.existsSync(distDataReviewsDir)) fs.mkdirSync(distDataReviewsDir, { recursive: true });
 
     appsToPrerender.forEach((app: any) => {
-      const cleanSlug = String(app.slug || app.id).trim().toLowerCase();
-      const cleanId = String(app.id || '').trim().toLowerCase();
+      const cleanSlug = normalizeUrlSlugSegment(app.slug || app.id);
+      const cleanId = normalizeUrlSlugSegment(app.id || '');
       const appRevs = staticReviewsMap[cleanSlug] || staticReviewsMap[cleanId] || [];
       const jsonContent = JSON.stringify(appRevs);
       try {
-        fs.writeFileSync(path.join(publicDataReviewsDir, `${cleanSlug}.json`), jsonContent, 'utf8');
-        fs.writeFileSync(path.join(distDataReviewsDir, `${cleanSlug}.json`), jsonContent, 'utf8');
+        if (cleanSlug) {
+          fs.writeFileSync(path.join(publicDataReviewsDir, `${cleanSlug}.json`), jsonContent, 'utf8');
+          fs.writeFileSync(path.join(distDataReviewsDir, `${cleanSlug}.json`), jsonContent, 'utf8');
+        }
       } catch (_) {}
     });
 
@@ -667,8 +677,8 @@ async function prerender() {
       const batch = appsToPrerender.slice(i, i + BATCH_SIZE);
       await Promise.all(
         batch.map((app: any) => {
-          const cleanSlug = String(app.slug || app.id).trim();
-          return generateRoute(`/app/${cleanSlug}`);
+          const cleanSlug = normalizeUrlSlugSegment(app.slug || app.id);
+          return cleanSlug ? generateRoute(`/app/${cleanSlug}`) : Promise.resolve();
         })
       );
     }
@@ -687,7 +697,7 @@ async function prerender() {
 
     // 4. Generate News Routes (1:1 parity with isSitemapPublicNews)
     for (const newsItem of (data.news || []).filter(isSitemapPublicNews)) {
-      const cleanNewsSlug = String(newsItem.slug || newsItem.id || '').trim();
+      const cleanNewsSlug = normalizeUrlSlugSegment(newsItem.slug || newsItem.id || '');
       if (cleanNewsSlug) {
         await generateRoute(`/news/${cleanNewsSlug}`);
       }
@@ -695,7 +705,7 @@ async function prerender() {
 
     // 5. Generate Video Routes (1:1 parity with isSitemapPublicVideo, including id-fallback videos)
     for (const videoItem of (data.videos || []).filter(isSitemapPublicVideo)) {
-      const cleanVideoSlug = String(videoItem.slug || videoItem.id || '').trim();
+      const cleanVideoSlug = normalizeUrlSlugSegment(videoItem.slug || videoItem.id || '');
       if (cleanVideoSlug) {
         await generateRoute(`/videos/${cleanVideoSlug}`);
       }

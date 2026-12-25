@@ -5,6 +5,7 @@ import { isSafeExternalHttpUrl } from '../security/urlGuard';
 import {
   buildCloudinaryUploadParams,
   cleanCredentialValue,
+  formatCloudinaryAuthError,
   resolveServerCloudinaryCredentials,
 } from '../services/cloudinaryConfigService';
 
@@ -181,12 +182,46 @@ uploadRouter.post('/api/v1/admin/upload/test', async (req, res) => {
     const overrideSecret = cleanCredentialValue(body.api_secret);
     const overridePreset = cleanCredentialValue(body.upload_preset);
 
-    const hasOverride = Boolean(
-      overrideCloud && ((overrideKey && overrideSecret) || overridePreset)
-    );
+    const anyOverrideField = Boolean(overrideCloud || overrideKey || overrideSecret || overridePreset);
+    const hasCompleteSignedOverride = Boolean(overrideCloud && overrideKey && overrideSecret);
+    const hasCompleteUnsignedOverride = Boolean(overrideCloud && overridePreset && !overrideKey && !overrideSecret);
+
+    // Never silently fall back to a different stored/env cloud when the admin typed partial credentials
+    if (anyOverrideField && !hasCompleteSignedOverride && !hasCompleteUnsignedOverride) {
+      if (!overrideCloud) {
+        return res.status(400).json({
+          status: 'ERROR',
+          success: false,
+          error: 'Cloud Name is required when testing custom Cloudinary credentials.',
+        });
+      }
+      if (overrideKey && !overrideSecret) {
+        return res.status(400).json({
+          status: 'ERROR',
+          success: false,
+          error:
+            'API Secret is required to test signed uploads with this API Key. Re-enter your exact API Secret from the Cloudinary Dashboard (or clear the API Key to test an Unsigned Upload Preset only).',
+        });
+      }
+      if (overrideSecret && !overrideKey) {
+        return res.status(400).json({
+          status: 'ERROR',
+          success: false,
+          error: 'API Key is required when an API Secret is provided.',
+        });
+      }
+      if (!overridePreset && !overrideKey && !overrideSecret) {
+        return res.status(400).json({
+          status: 'ERROR',
+          success: false,
+          error:
+            'Enter both API Key and API Secret (for Signed API) or an Unsigned Upload Preset to test this Cloud Name.',
+        });
+      }
+    }
 
     const creds = await resolveServerCloudinaryCredentials(
-      hasOverride
+      anyOverrideField
         ? {
             cloudName: overrideCloud,
             apiKey: overrideKey,
@@ -219,13 +254,33 @@ uploadRouter.post('/api/v1/admin/upload/test', async (req, res) => {
 
     const result = await postToCloudinary(params.cloudName, formData, 15000);
     if (!result.ok) {
+      let extraNote = '';
+      if (params.mode === 'signed' && creds.uploadPreset) {
+        const presetForm = new FormData();
+        presetForm.append('file', new Blob([tinyPng], { type: 'image/png' }), 'connection_test_preset.png');
+        presetForm.append('upload_preset', creds.uploadPreset);
+        if (creds.folder) {
+          presetForm.append('folder', creds.folder);
+        }
+        const presetResult = await postToCloudinary(params.cloudName, presetForm, 10000);
+        if (presetResult.ok) {
+          extraNote = `Note: Your unsigned upload preset "${creds.uploadPreset}" DID succeed, so your Cloud Name and preset work — only the API Key/Secret pair failed validation.`;
+        } else if (presetResult.errorMessage) {
+          extraNote = `Fallback unsigned preset "${creds.uploadPreset}" also failed: ${presetResult.errorMessage}`;
+        }
+      }
+
       return res.status(result.status >= 400 && result.status < 600 ? result.status : 500).json({
         status: 'ERROR',
         success: false,
         cloud_name: params.cloudName,
         mode: params.mode,
         source: creds.source,
-        error: result.errorMessage || 'Cloudinary connection test failed',
+        error: formatCloudinaryAuthError(
+          result.errorMessage || 'Cloudinary connection test failed',
+          params.mode,
+          extraNote
+        ),
       });
     }
 

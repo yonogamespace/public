@@ -9,6 +9,7 @@ import {
   appMatchesCategory,
   getCategoryMetadata
 } from './seoUtils';
+import { normalizeOrigin, normalizeUrlSlugSegment, upgradeUrlToHttps } from './urlNormalizer';
 
 export interface SitemapGenOptions {
   host?: string;
@@ -16,22 +17,7 @@ export interface SitemapGenOptions {
 }
 
 export const normalizeSitemapHost = (host: string): string => {
-  if (!host) return '';
-  let h = host.trim().replace(/^["']+|["']+$/g, '').replace(/\/+$/, '');
-  if (!h) return '';
-  const hasHttp = /^https?:\/\//i.test(h);
-  if (!hasHttp) h = `https://${h}`;
-  try {
-    const parsed = new URL(h);
-    parsed.hostname = parsed.hostname.toLowerCase().replace(/^(?:www\.|admin\.|masterworld\.)+/i, '');
-    const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-    const protocol = isLocal ? parsed.protocol : 'https:';
-    return `${protocol}//${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}`;
-  } catch {
-    return h
-      .replace(/^http:\/\/(?!localhost|127\.0\.0\.1)/i, 'https://')
-      .replace(/^(https?:\/\/)(?:www\.|admin\.|masterworld\.)+/i, '$1');
-  }
+  return normalizeOrigin(host);
 };
 
 export const enforceNonWwwXml = (xml: string): string => {
@@ -64,7 +50,7 @@ export const escapeCdata = (unsafe: any): string => {
 
 export const cleanSlug = (slug: string): string => {
   if (!slug) return '';
-  return escapeXml(encodeURI(slug.trim().replace(/^\/+|\/+$/g, '')));
+  return escapeXml(encodeURI(normalizeUrlSlugSegment(slug)));
 };
 
 export const normalizeSitemapImageUrl = (
@@ -82,8 +68,11 @@ export const normalizeSitemapImageUrl = (
   }
   if (!candidate.startsWith('http://') && !candidate.startsWith('https://')) {
     candidate = `${cleanHost}${candidate.startsWith('/') ? '' : '/'}${candidate}`;
-  } else if (!candidate.includes('res.cloudinary.com') && !candidate.includes('img.youtube.com') && !candidate.includes('images.unsplash.com')) {
-    candidate = candidate.replace(/^(https?:\/\/)(?:www\.|admin\.|masterworld\.)+/i, '$1');
+  } else {
+    candidate = upgradeUrlToHttps(candidate);
+    if (!candidate.includes('res.cloudinary.com') && !candidate.includes('img.youtube.com') && !candidate.includes('images.unsplash.com')) {
+      candidate = candidate.replace(/^(https?:\/\/)(?:www\.|admin\.|masterworld\.)+/i, '$1');
+    }
   }
   if (candidate.includes('res.cloudinary.com')) {
     return getOptimizedImageUrl(candidate, width);
@@ -287,12 +276,7 @@ export const computeWeakEtag = (content: string): string => {
 
 export const buildRobotsTxt = (host?: string): string => {
   const cleanHost = host ? normalizeSitemapHost(host) : '';
-  const isAbsolutePublicHost =
-    Boolean(cleanHost) &&
-    !/example\.com/i.test(cleanHost) &&
-    !cleanHost.includes('localhost') &&
-    !cleanHost.includes('127.0.0.1');
-  const sitemapUrl = isAbsolutePublicHost ? `${cleanHost}/sitemap.xml` : (cleanHost ? `${cleanHost}/sitemap.xml` : '/sitemap.xml');
+  const sitemapUrl = cleanHost ? `${cleanHost}/sitemap.xml` : '/sitemap.xml';
 
   return `# Agency-grade robots.txt
 # Sitemaps and RSS feeds are intentionally crawlable so search engines can discover URLs and read X-Robots-Tag: noindex, follow.
@@ -307,7 +291,6 @@ Allow: /sitemap*.xml.gz
 Allow: /rss.xml
 Disallow: /api/
 Disallow: /admin/
-Disallow: /masterworld/
 Disallow: /login/
 Disallow: /moreinfo/
 Disallow: /safety
@@ -332,7 +315,6 @@ Allow: /sitemap*.xml.gz
 Allow: /rss.xml
 Disallow: /api/
 Disallow: /admin/
-Disallow: /masterworld/
 Disallow: /login/
 Disallow: /moreinfo/
 Disallow: /safety

@@ -21,6 +21,7 @@ import {
   resolveCategoryNameFromSlug
 } from '../lib/seoUtils';
 import { safeHtml } from '../lib/safeHtmlPublic';
+import { normalizeUrlSlugSegment } from '../lib/urlNormalizer';
 import { FeaturedBanner, PlayStoreTabs, TopChartItem, AppListItem } from '../components/PlayStoreUI';
 import { WebsiteTitleHero } from '../components/WebsiteTitleHero';
 import NewAdditions from '../components/public/NewAdditions';
@@ -488,7 +489,7 @@ export default function Home() {
             '@type': 'ListItem',
             position: idx + 1,
             name: app.name,
-            url: `${origin}/app/${encodeURIComponent(String(app.slug || app.id || '').trim())}`
+            url: `${origin}/app/${encodeURIComponent(normalizeUrlSlugSegment(app.slug || app.id))}`
           }))
         }
       };
@@ -692,9 +693,6 @@ export default function Home() {
 
       {!deferredSearchTerm && isHomeTab && (
         <div className="px-0 sm:px-1">
-          {tabFilteredApps.length > 0 && (
-            <h2 className="sr-only">{isNewAppsRoute ? 'Latest Applications' : 'Applications'}</h2>
-          )}
           <div className="space-y-1.5">
             {tabFilteredApps.slice(0, visibleCount).map((app, index) => (
               <AppListItem key={app.id || app.slug || index} app={app} index={index + 1} />
@@ -829,7 +827,7 @@ export default function Home() {
             {tabFilteredApps.slice(visibleCount).map((app: any) => (
               <Link
                 key={app.id || app.slug}
-                to={`/app/${encodeURIComponent(String(app.slug || '').trim())}`}
+                to={`/app/${encodeURIComponent(normalizeUrlSlugSegment(app.slug || app.id))}`}
                 state={{ fromCatalog: true }}
                 className="min-h-[38px] flex items-center px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 hover:bg-blue-50 dark:hover:bg-blue-950/30 border border-zinc-200/60 dark:border-zinc-800/60 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-blue-400 truncate no-underline transition-colors"
               >

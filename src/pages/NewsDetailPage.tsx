@@ -10,6 +10,7 @@ import { NewsRelatedAppBox } from '../components/public/newsDetails/NewsRelatedA
 import { formatNewsDate, calculateReadingTime, getNextNewsChain, getPlainTextSnippet, resolveRelatedAppForNews } from '../lib/newsUtils';
 import { getOptimizedImageUrl, normalizeIsoDate, getAllSiteIconUrls } from '../seo/utils';
 import { getCleanCanonicalUrl, normalizeNonWwwDomain } from '../lib/seoUtils';
+import { normalizeUrlSlugSegment } from '../lib/urlNormalizer';
 
 const RICH_HTML_CONTENT_STYLE = `
   rich-html-boundary w-full text-[15px] sm:text-base text-zinc-800 dark:text-zinc-200 leading-[1.7]
@@ -128,6 +129,17 @@ export default function NewsDetailPage() {
     });
   }, [slug, cleanSlug]);
 
+  useEffect(() => {
+    if (newsItem?.slug && slug) {
+      const canonicalSlug = normalizeUrlSlugSegment(String(newsItem.slug));
+      const requestedSlug = String(slug).trim().replace(/^\/+|\/+$/g, '');
+      if (canonicalSlug && requestedSlug && canonicalSlug !== requestedSlug) {
+        const suffix = typeof window !== 'undefined' ? `${window.location.search}${window.location.hash}` : '';
+        navigate(`/news/${encodeURIComponent(canonicalSlug)}${suffix}`, { replace: true });
+      }
+    }
+  }, [newsItem, slug, navigate]);
+
   const hasFullBody = useMemo(() => {
     if (!newsItem) return false;
     if ((newsItem as any)._isFullArticle) return true;
@@ -173,7 +185,9 @@ export default function NewsDetailPage() {
       setIsRefreshing(true);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      let isDisposed = false;
+      let completed = false;
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
 
       fetch(`/api/v1/public/news/${encodeURIComponent(slugKey)}`, {
         headers: { 'Accept': 'application/json' },
@@ -184,7 +198,7 @@ export default function NewsDetailPage() {
           return res.json();
         })
         .then(data => {
-          if (activeSlugRef.current !== slugKey) return;
+          if (isDisposed || activeSlugRef.current !== slugKey) return;
           const resolvedNews = data?.news || data?.newsItem;
           if (data?.status === 'OK' && resolvedNews) {
             setFetchedNewsItem(resolvedNews);
@@ -193,16 +207,30 @@ export default function NewsDetailPage() {
             refreshAll(true);
           }
         })
-        .catch(() => {
+        .catch((err) => {
+          if (isDisposed) return;
+          if (err?.name === 'AbortError') {
+            delete syncAttemptedRef.current[slugKey];
+          }
           if (!newsItem && refreshAll) refreshAll(true);
         })
         .finally(() => {
+          completed = true;
           clearTimeout(timeoutId);
-          if (activeSlugRef.current === slugKey) {
+          if (!isDisposed && activeSlugRef.current === slugKey) {
             setIsRefreshing(false);
             setRemoteCheckDoneSlug(slugKey);
           }
         });
+
+      return () => {
+        isDisposed = true;
+        clearTimeout(timeoutId);
+        if (!completed) {
+          delete syncAttemptedRef.current[slugKey];
+        }
+        controller.abort();
+      };
     }
   }, [cleanSlug, hasFullBody]);
 
@@ -212,14 +240,15 @@ export default function NewsDetailPage() {
 
   const downloadTarget = useMemo(() => {
     if (relatedApp) {
-      return { url: `/app/${relatedApp.slug || relatedApp.id}`, isInternal: true };
+      return { url: `/app/${encodeURIComponent(normalizeUrlSlugSegment(relatedApp.slug || relatedApp.id))}`, isInternal: true };
     }
     if (newsItem?.link && newsItem.link.trim()) {
       const rawLink = newsItem.link.trim();
       const isInternal = rawLink.startsWith('/') || rawLink.includes('/app/');
       let cleanUrl = rawLink;
       if (isInternal && rawLink.includes('/app/')) {
-        cleanUrl = '/app/' + rawLink.replace(/^.*\/app\//, '').replace(/\/$/, '').split(/[?#]/)[0];
+        const extracted = rawLink.replace(/^.*\/app\//, '').split(/[?#]/)[0].replace(/\/+$/, '');
+        cleanUrl = '/app/' + normalizeUrlSlugSegment(extracted);
       }
       return { url: cleanUrl, isInternal };
     }
@@ -227,7 +256,8 @@ export default function NewsDetailPage() {
   }, [relatedApp, newsItem]);
 
   const handleShare = () => {
-    const url = getCleanCanonicalUrl(newsItem?.canonical_url, `/news/${newsItem?.slug || newsItem?.id || ''}`);
+    const fallbackSlug = normalizeUrlSlugSegment(newsItem?.slug || newsItem?.id || '');
+    const url = getCleanCanonicalUrl(newsItem?.canonical_url, `/news/${fallbackSlug}`);
     const shareTitle = newsItem?.seo_title || newsItem?.title || 'News Article';
     if (navigator.share) {
       navigator.share({ title: shareTitle, url }).catch(() => {});
@@ -283,7 +313,7 @@ export default function NewsDetailPage() {
   const rawArticleImage = newsItem.og_image_url || newsItem.image_url || newsItem.logo_url || newsItem.image || '';
   const optimizedArticleImage = rawArticleImage ? (getOptimizedImageUrl(rawArticleImage, 1200) || rawArticleImage) : '';
   const origin = typeof window !== 'undefined' ? normalizeNonWwwDomain(window.location.origin) : '';
-  const canonicalUrl = getCleanCanonicalUrl(newsItem.canonical_url, `/news/${newsItem.slug || newsItem.id}`);
+  const canonicalUrl = getCleanCanonicalUrl(newsItem.canonical_url, `/news/${normalizeUrlSlugSegment(newsItem.slug || newsItem.id)}`);
   const rawDatePublished = newsItem.published_at || newsItem.publish_date || newsItem.created_at || newsItem.date || '';
   const datePublished = normalizeIsoDate(rawDatePublished);
   const dateModified = normalizeIsoDate(newsItem.updated_at || rawDatePublished, datePublished);
@@ -347,7 +377,7 @@ export default function NewsDetailPage() {
         "@type": "ListItem",
         "position": 1,
         "name": "Home",
-        "item": origin || "/"
+        "item": origin ? `${origin}/` : "/"
       },
       {
         "@type": "ListItem",
@@ -452,7 +482,7 @@ export default function NewsDetailPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {recentNews.map((rn: any) => {
-              const rnSlug = String(rn.slug || rn.id || '').trim();
+              const rnSlug = normalizeUrlSlugSegment(rn.slug || rn.id);
               const rnTitle = rn.title || 'News Article';
               const rnCat = (rn.category || 'Update').trim();
               const rnDate = formatNewsDate(rn.date, rn.published_at, rn.created_at);

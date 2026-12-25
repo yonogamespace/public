@@ -1,6 +1,7 @@
 import { handleSessionInit, handleSessionClearance } from '../../src/server/security/gateCore';
 import { HARD_RESPONSE_STATUS, HARD_RESPONSE_BODY } from '../../src/lib/gateConfig';
 import { resolveAppSlug } from '../../src/lib/slugResolver';
+import { normalizeUrlSlugSegment } from '../../src/lib/urlNormalizer';
 import { encryptAesGcmV2, decryptVaultValue } from '../../src/server/crypto';
 import { safeEncrypt, safeDecrypt, getAesSecret } from '../../src/lib/cryptoUtils';
 import {
@@ -420,7 +421,12 @@ export async function onRequest(context) {
       });
     }
   }
-  const rawBody = request.method === 'POST' ? await request.text().catch(() => '') : '';
+  const isMultipartAdminUpload =
+    url.pathname === '/api/v1/admin/upload' &&
+    request.method === 'POST' &&
+    String(request.headers.get('content-type') || '').toLowerCase().includes('multipart/form-data');
+  const rawBody =
+    request.method === 'POST' && !isMultipartAdminUpload ? await request.text().catch(() => '') : '';
   const ctx = {
     method: request.method,
     path: url.pathname,
@@ -964,7 +970,11 @@ export async function onRequest(context) {
           databaseId: normalizeEdgeDbId(env?.VITE_COMMUNITY_FIREBASE_DATABASE_ID || env?.COMMUNITY_FIREBASE_DATABASE_ID, communityProjectId),
         },
         cloudinary: {
-          cloudName: env?.CLOUDINARY_CLOUD_NAME || env?.VITE_CLOUDINARY_CLOUD_NAME || '',
+          cloudName: String(env?.CLOUDINARY_CLOUD_NAME || env?.VITE_CLOUDINARY_CLOUD_NAME || '')
+            .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
+            .trim()
+            .replace(/^["'`]+|["'`]+$/g, '')
+            .trim(),
         },
         turnstileSiteKey: getEnvOnlyTurnstileSiteKey(env) || getPublicTurnstileSiteKey(env),
         turnstile: {
@@ -1215,13 +1225,15 @@ export async function onRequest(context) {
   };
 
   // Edge Public Catalog & Settings Loader (uses synced staticData.json as source of truth and filters out unpublished/admin-only apps)
-  const loadEdgePublicCatalog = async () => {
+  const loadEdgePublicCatalog = async (forceRefresh = false) => {
     const now = Date.now();
+    const cached = globalThis.__EDGE_PUBLIC_CATALOG_CACHE__;
     if (
-      globalThis.__EDGE_PUBLIC_CATALOG_CACHE__ &&
-      now < globalThis.__EDGE_PUBLIC_CATALOG_CACHE__.expiresAt
+      cached &&
+      now < cached.expiresAt &&
+      (!forceRefresh || now - (cached.fetchedAt || 0) < 3_000)
     ) {
-      return globalThis.__EDGE_PUBLIC_CATALOG_CACHE__;
+      return cached;
     }
 
     let apps = Array.isArray(staticData?.apps) ? staticData.apps.filter(isEdgePublicReadyApp) : [];
@@ -1242,14 +1254,16 @@ export async function onRequest(context) {
     const cfg = getEdgeFirestoreConfig();
     if (cfg.configured) {
       try {
-        const readAppsFromFirestore = apps.length === 0;
-        const [setDoc, pubSetDoc, c0, c1, c2, secDoc] = await Promise.all([
+        const [setDoc, pubSetDoc, metaDoc, c0, c1, c2, secDoc, newsDoc, videosDoc] = await Promise.all([
           edgeReadDoc('store_data', 'settings').catch(() => ({ exists: false, data: null })),
           edgeReadDoc('store_data', 'public_settings').catch(() => ({ exists: false, data: null })),
-          readAppsFromFirestore ? edgeReadDoc('store_data', 'apps_chunk_0').catch(() => ({ exists: false, data: null })) : Promise.resolve({ exists: false, data: null }),
-          readAppsFromFirestore ? edgeReadDoc('store_data', 'apps_chunk_1').catch(() => ({ exists: false, data: null })) : Promise.resolve({ exists: false, data: null }),
-          readAppsFromFirestore ? edgeReadDoc('store_data', 'apps_chunk_2').catch(() => ({ exists: false, data: null })) : Promise.resolve({ exists: false, data: null }),
-          readAppsFromFirestore ? edgeReadDoc('store_data', 'secure_links').catch(() => ({ exists: false, data: null })) : Promise.resolve({ exists: false, data: null }),
+          edgeReadDoc('store_data', 'apps_meta').catch(() => ({ exists: false, data: null })),
+          edgeReadDoc('store_data', 'apps_chunk_0').catch(() => ({ exists: false, data: null })),
+          edgeReadDoc('store_data', 'apps_chunk_1').catch(() => ({ exists: false, data: null })),
+          edgeReadDoc('store_data', 'apps_chunk_2').catch(() => ({ exists: false, data: null })),
+          edgeReadDoc('store_data', 'secure_links').catch(() => ({ exists: false, data: null })),
+          edgeReadDoc('store_data', 'news').catch(() => ({ exists: false, data: null })),
+          edgeReadDoc('store_data', 'videos').catch(() => ({ exists: false, data: null })),
         ]);
 
         const CLEARABLE_LEGAL_KEYS = new Set([
@@ -1290,52 +1304,77 @@ export async function onRequest(context) {
           settings = mergeDefinedSettings(settings, setDoc.data);
         }
 
-        if (readAppsFromFirestore) {
-          const fsApps = [];
-          for (const chunk of [c0, c1, c2]) {
+        const fsApps = [];
+        for (const chunk of [c0, c1, c2]) {
+          if (chunk?.exists && Array.isArray(chunk.data?.items)) {
+            fsApps.push(...chunk.data.items);
+          }
+        }
+        const rawNumChunks = Number(metaDoc?.data?.numChunks || 0);
+        const totalChunks = Number.isFinite(rawNumChunks) && rawNumChunks > 3 ? Math.min(rawNumChunks, 16) : 0;
+        if (totalChunks > 3) {
+          const extraChunkReads = [];
+          for (let i = 3; i < totalChunks; i++) {
+            extraChunkReads.push(edgeReadDoc('store_data', `apps_chunk_${i}`).catch(() => ({ exists: false, data: null })));
+          }
+          const extraChunks = await Promise.all(extraChunkReads);
+          for (const chunk of extraChunks) {
             if (chunk?.exists && Array.isArray(chunk.data?.items)) {
               fsApps.push(...chunk.data.items);
             }
           }
-          if (fsApps.length > 0) {
-            apps = fsApps.filter(isEdgePublicReadyApp);
+        } else if (!metaDoc?.exists && c2?.exists && Array.isArray(c2.data?.items) && c2.data.items.length > 0) {
+          for (let i = 3; i < 8; i++) {
+            const nextChunk = await edgeReadDoc('store_data', `apps_chunk_${i}`).catch(() => ({ exists: false, data: null }));
+            if (!nextChunk?.exists || !Array.isArray(nextChunk.data?.items) || nextChunk.data.items.length === 0) break;
+            fsApps.push(...nextChunk.data.items);
           }
+        }
 
-          // Prime RAM vault links for instant Gate G7 resolution on this isolate
-          if (secDoc?.exists && secDoc.data) {
-            const secItems = Array.isArray(secDoc.data.items)
-              ? secDoc.data.items
-              : secDoc.data.links || secDoc.data;
-            if (Array.isArray(secItems)) {
-              for (const item of secItems) {
-                if (!item || typeof item !== 'object') continue;
-                const rawLink = item.more_information_url || item.download_url || item.link || item.url;
-                if (typeof rawLink === 'string' && isValidDestinationUrl(rawLink, env)) {
-                  if (item.id) setRamVaultLink(String(item.id), rawLink, env);
-                  if (item.slug) setRamVaultLink(String(item.slug), rawLink, env);
-                }
+        if (fsApps.length > 0) {
+          apps = fsApps.filter(isEdgePublicReadyApp);
+        }
+        if (newsDoc?.exists && Array.isArray(newsDoc.data?.items) && newsDoc.data.items.length > 0) {
+          news = newsDoc.data.items.filter(isEdgePublicReadyItem);
+        }
+        if (videosDoc?.exists && Array.isArray(videosDoc.data?.items) && videosDoc.data.items.length > 0) {
+          videos = videosDoc.data.items.filter(isEdgePublicReadyItem);
+        }
+
+        // Prime RAM vault links for instant Gate G7 resolution on this isolate
+        if (secDoc?.exists && secDoc.data) {
+          const secItems = Array.isArray(secDoc.data.items)
+            ? secDoc.data.items
+            : secDoc.data.links || secDoc.data;
+          if (Array.isArray(secItems)) {
+            for (const item of secItems) {
+              if (!item || typeof item !== 'object') continue;
+              const rawLink = item.more_information_url || item.download_url || item.link || item.url;
+              if (typeof rawLink === 'string' && isValidDestinationUrl(rawLink, env)) {
+                if (item.id) setRamVaultLink(String(item.id), rawLink, env);
+                if (item.slug) setRamVaultLink(String(item.slug), rawLink, env);
               }
-            } else if (secItems && typeof secItems === 'object') {
-              for (const [k, v] of Object.entries(secItems)) {
-                if (typeof v === 'string' && isValidDestinationUrl(v, env)) {
-                  setRamVaultLink(k, v, env);
-                }
+            }
+          } else if (secItems && typeof secItems === 'object') {
+            for (const [k, v] of Object.entries(secItems)) {
+              if (typeof v === 'string' && isValidDestinationUrl(v, env)) {
+                setRamVaultLink(k, v, env);
               }
             }
           }
+        }
 
-          for (const appItem of apps) {
-            if (!appItem || typeof appItem !== 'object') continue;
-            const rawLink =
-              appItem.more_information_url ||
-              appItem.download_url ||
-              appItem.link ||
-              appItem.url;
-            if (typeof rawLink === 'string' && isValidDestinationUrl(rawLink, env)) {
-              if (appItem.id) setRamVaultLink(String(appItem.id), rawLink, env);
-              if (appItem.slug) setRamVaultLink(String(appItem.slug), rawLink, env);
-              if (appItem.serial_number) setRamVaultLink(String(appItem.serial_number), rawLink, env);
-            }
+        for (const appItem of apps) {
+          if (!appItem || typeof appItem !== 'object') continue;
+          const rawLink =
+            appItem.more_information_url ||
+            appItem.download_url ||
+            appItem.link ||
+            appItem.url;
+          if (typeof rawLink === 'string' && isValidDestinationUrl(rawLink, env)) {
+            if (appItem.id) setRamVaultLink(String(appItem.id), rawLink, env);
+            if (appItem.slug) setRamVaultLink(String(appItem.slug), rawLink, env);
+            if (appItem.serial_number) setRamVaultLink(String(appItem.serial_number), rawLink, env);
           }
         }
       } catch (_) {}
@@ -1401,6 +1440,7 @@ export async function onRequest(context) {
       settings: publicSettings,
       news,
       videos,
+      fetchedAt: now,
       expiresAt: now + (sanitizedApps.length > 0 ? 60_000 : 10_000),
     };
     globalThis.__EDGE_PUBLIC_CATALOG_CACHE__ = snapshot;
@@ -1409,15 +1449,21 @@ export async function onRequest(context) {
 
   // 6. Public APIs (Catalog, App Details, Settings, News, Videos) with Firestore Edge Fallback
   if (url.pathname.startsWith('/api/v1/public/app/')) {
-    const rawSlug = url.pathname.replace(/^\/api\/v1\/public\/app\//, '').trim();
-    const clean = decodeURIComponent(rawSlug).toLowerCase().trim();
-    const catalog = await loadEdgePublicCatalog();
-    const apps = catalog.apps;
-    const app =
-      apps.find((a) => {
-        const s = String(a.slug || a.id || '').toLowerCase().trim();
+    const rawSlug = url.pathname.replace(/^\/api\/v1\/public\/app\//, '').replace(/\/+$/, '').trim();
+    const clean = normalizeUrlSlugSegment(rawSlug);
+    const findAppInList = (list) =>
+      list.find((a) => {
+        const s = normalizeUrlSlugSegment(String(a.slug || a.id || ''));
         return s === clean;
-      }) || resolveAppSlug(clean, apps);
+      }) || resolveAppSlug(clean || rawSlug, list);
+    let catalog = await loadEdgePublicCatalog();
+    let apps = catalog.apps;
+    let app = findAppInList(apps);
+    if (!app && clean) {
+      catalog = await loadEdgePublicCatalog(true);
+      apps = catalog.apps;
+      app = findAppInList(apps);
+    }
     if (app) {
       const isMinimal = url.searchParams.get('minimal') === '1' || url.searchParams.get('minimal') === 'true';
       if (isMinimal) {
@@ -1507,7 +1553,10 @@ export async function onRequest(context) {
   }
 
   if (url.pathname === '/api/v1/public/videos') {
-    const catalog = await loadEdgePublicCatalog();
+    let catalog = await loadEdgePublicCatalog();
+    if (catalog.videos.length === 0) {
+      catalog = await loadEdgePublicCatalog(true);
+    }
     return new Response(JSON.stringify({ status: 'OK', videos: catalog.videos }), {
       status: 200,
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -1649,24 +1698,21 @@ export async function onRequest(context) {
   }
 
   if (url.pathname.startsWith('/api/v1/public/news/')) {
-    const rawSlug = url.pathname.replace(/^\/api\/v1\/public\/news\//, '').trim();
-    const clean = decodeURIComponent(rawSlug).toLowerCase().trim();
-    let newsList = Array.isArray(staticData?.news) ? staticData.news : [];
-    const cfg = getEdgeFirestoreConfig();
-    if (cfg.configured) {
-      try {
-        const newsSnap = await edgeReadDoc('store_data', 'news');
-        if (newsSnap.exists && Array.isArray(newsSnap.data?.items) && newsSnap.data.items.length > 0) {
-          newsList = newsSnap.data.items;
-        }
-      } catch (_) {}
+    const rawSlug = url.pathname.replace(/^\/api\/v1\/public\/news\//, '').replace(/\/+$/, '').trim();
+    const clean = normalizeUrlSlugSegment(rawSlug);
+    const findNewsInList = (list) =>
+      list.find((n) => {
+        if (!n || n.sync_to_public === false) return false;
+        const s = normalizeUrlSlugSegment(String(n.slug || n.id || ''));
+        const id = normalizeUrlSlugSegment(String(n.id || ''));
+        return Boolean(clean) && (s === clean || id === clean);
+      });
+    let catalog = await loadEdgePublicCatalog();
+    let item = findNewsInList(catalog.news);
+    if (!item && clean) {
+      catalog = await loadEdgePublicCatalog(true);
+      item = findNewsInList(catalog.news);
     }
-    const item = newsList.find((n) => {
-      if (!n || n.sync_to_public === false) return false;
-      const s = String(n.slug || n.id || '').toLowerCase().trim();
-      const id = String(n.id || '').toLowerCase().trim();
-      return s === clean || id === clean;
-    });
     if (item) {
       return new Response(JSON.stringify({ status: 'OK', news: item }), {
         status: 200,
@@ -1960,6 +2006,41 @@ export async function onRequest(context) {
         if (edgeEnvSecretKey) {
           liveSettings.turnstile_secret_key = edgeEnvSecretKey;
         }
+        const cleanEdgeCloudMeta = (raw) => {
+          let s = String(raw || '').replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '').trim();
+          s = s.replace(/^["'`]+|["'`]+$/g, '').trim();
+          const re = /^CLOUDINARY_(?:CLOUD_NAME|API_KEY|API_SECRET|UPLOAD_PRESET|FOLDER|UPLOAD_FOLDER)\s*=\s*/i;
+          if (re.test(s)) s = s.replace(re, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
+          if (!s || s === 'undefined' || s === 'null' || s.startsWith('YOUR_') || s.includes('replace_with_') || /^[•*\u25CF\u2022]{4,}$/.test(s) || s === '[REDACTED]' || s === '__MASKED__') return '';
+          return s;
+        };
+        const edgeUrlCloud = (() => {
+          const u = cleanEdgeCloudMeta(env?.CLOUDINARY_URL);
+          if (!u.startsWith('cloudinary://')) return { cloudName: '', apiKey: '', apiSecret: '' };
+          const rest = u.slice('cloudinary://'.length);
+          const at = rest.lastIndexOf('@');
+          if (at <= 0) return { cloudName: '', apiKey: '', apiSecret: '' };
+          const creds = rest.slice(0, at);
+          const colon = creds.indexOf(':');
+          if (colon <= 0) return { cloudName: '', apiKey: '', apiSecret: '' };
+          try {
+            return {
+              cloudName: cleanEdgeCloudMeta(rest.slice(at + 1).split(/[/?#]/)[0]),
+              apiKey: cleanEdgeCloudMeta(decodeURIComponent(creds.slice(0, colon))),
+              apiSecret: cleanEdgeCloudMeta(decodeURIComponent(creds.slice(colon + 1))),
+            };
+          } catch (_) {
+            return { cloudName: '', apiKey: '', apiSecret: '' };
+          }
+        })();
+        const edgeCloudName = cleanEdgeCloudMeta(env?.CLOUDINARY_CLOUD_NAME) || cleanEdgeCloudMeta(env?.VITE_CLOUDINARY_CLOUD_NAME) || edgeUrlCloud.cloudName;
+        const edgeCloudKey = cleanEdgeCloudMeta(env?.CLOUDINARY_API_KEY) || cleanEdgeCloudMeta(env?.VITE_CLOUDINARY_API_KEY) || edgeUrlCloud.apiKey;
+        const edgeCloudSecret = cleanEdgeCloudMeta(env?.CLOUDINARY_API_SECRET) || cleanEdgeCloudMeta(env?.VITE_CLOUDINARY_API_SECRET) || edgeUrlCloud.apiSecret;
+        const edgeCloudPreset = cleanEdgeCloudMeta(env?.CLOUDINARY_UPLOAD_PRESET) || cleanEdgeCloudMeta(env?.VITE_CLOUDINARY_UPLOAD_PRESET);
+        liveSettings.cloudinary_env_configured = Boolean(edgeCloudName && ((edgeCloudKey && edgeCloudSecret) || edgeCloudPreset));
+        if (edgeCloudName) {
+          liveSettings.cloudinary_env_cloud_name = edgeCloudName;
+        }
         if (faqsSnap.exists && Array.isArray(faqsSnap.data?.items)) liveSettings.website_faqs = faqsSnap.data.items;
         if (devsSnap.exists && Array.isArray(devsSnap.data?.items)) liveSettings.developers = devsSnap.data.items;
         if (linksSnap.exists && Array.isArray(linksSnap.data?.items)) liveSettings.quick_links = linksSnap.data.items;
@@ -2170,6 +2251,19 @@ export async function onRequest(context) {
         delta = { [section]: data, last_updated: new Date().toISOString() };
       } else if (data && typeof data === 'object' && !Array.isArray(data)) {
         delta = { ...data, last_updated: new Date().toISOString() };
+      }
+      const cleanSaveCloudField = (raw) => {
+        let s = String(raw ?? '').replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '').trim();
+        s = s.replace(/^["'`]+|["'`]+$/g, '').trim();
+        const re = /^CLOUDINARY_(?:CLOUD_NAME|API_KEY|API_SECRET|UPLOAD_PRESET|FOLDER|UPLOAD_FOLDER)\s*=\s*/i;
+        if (re.test(s)) s = s.replace(re, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
+        if (!s || s === 'undefined' || s === 'null' || s.startsWith('YOUR_') || s.includes('replace_with_') || /^[•*\u25CF\u2022]{4,}$/.test(s) || s === '[REDACTED]' || s === '__MASKED__') return '';
+        return s;
+      };
+      for (const ck of ['cloudinary_cloud_name', 'cloudinary_api_key', 'cloudinary_api_secret', 'cloudinary_upload_preset']) {
+        if (Object.prototype.hasOwnProperty.call(delta, ck)) {
+          delta[ck] = cleanSaveCloudField(delta[ck]);
+        }
       }
       await edgeWriteDoc('store_data', 'settings', delta, true);
       const pubDelta = { ...delta };
@@ -2415,73 +2509,479 @@ export async function onRequest(context) {
     });
   }
 
-  // 8. Admin Cloudinary Signed Upload (/api/v1/admin/upload)
-  if (url.pathname === '/api/v1/admin/upload' && request.method === 'POST') {
-    let body = {};
-    try {
-      body = JSON.parse(rawBody || '{}');
-    } catch (_) {}
-    const imagePayload = body?.image_base64 || body?.file || body?.image_url || body?.url;
-    if (!imagePayload) {
-      return new Response(JSON.stringify({ status: 'ERROR', error: 'Missing image payload' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      });
-    }
-    if (typeof imagePayload === 'string' && /^https?:\/\//i.test(imagePayload.trim()) && !isSafeEdgeExternalUrl(imagePayload.trim())) {
-      return new Response(JSON.stringify({ status: 'ERROR', error: 'Invalid or restricted image URL' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      });
-    }
-    const cloudName = String(env?.CLOUDINARY_CLOUD_NAME || env?.VITE_CLOUDINARY_CLOUD_NAME || '').trim();
-    const apiKey = String(env?.CLOUDINARY_API_KEY || env?.VITE_CLOUDINARY_API_KEY || '').trim();
-    const apiSecret = String(env?.CLOUDINARY_API_SECRET || env?.VITE_CLOUDINARY_API_SECRET || '').trim();
-    const folder = String(env?.CLOUDINARY_FOLDER || env?.CLOUDINARY_UPLOAD_FOLDER || 'app_uploads').trim();
+  // 8. Admin Cloudinary Upload Signature, Connection Test & Proxy Upload
+  if (
+    (url.pathname === '/api/v1/admin/upload/signature' && request.method === 'GET') ||
+    (url.pathname === '/api/v1/admin/upload/test' && request.method === 'POST') ||
+    (url.pathname === '/api/v1/admin/upload' && request.method === 'POST')
+  ) {
+    const cleanEdgeCred = (raw) => {
+      if (raw === undefined || raw === null) return '';
+      let s = String(raw).replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '').trim();
+      s = s.replace(/^["'`]+|["'`]+$/g, '').trim();
+      const re = /^CLOUDINARY_(?:CLOUD_NAME|API_KEY|API_SECRET|UPLOAD_PRESET|FOLDER|UPLOAD_FOLDER)\s*=\s*/i;
+      if (re.test(s)) s = s.replace(re, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
+      if (
+        !s ||
+        s === 'undefined' ||
+        s === 'null' ||
+        s.startsWith('YOUR_') ||
+        s.includes('replace_with_') ||
+        /^[•*\u25CF\u2022]{4,}$/.test(s) ||
+        s === '[REDACTED]' ||
+        s === '__MASKED__'
+      ) {
+        return '';
+      }
+      return s;
+    };
 
-    if (!cloudName || !apiKey || !apiSecret) {
-      return new Response(JSON.stringify({ status: 'ERROR', error: 'Cloudinary credentials not configured' }), {
-        status: 500,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      });
-    }
+    const parseEdgeCloudinaryUrl = (rawUrl) => {
+      const cleaned = cleanEdgeCred(rawUrl);
+      if (!cleaned.startsWith('cloudinary://')) return { cloudName: '', apiKey: '', apiSecret: '' };
+      try {
+        const withoutScheme = cleaned.slice('cloudinary://'.length);
+        const atIdx = withoutScheme.lastIndexOf('@');
+        if (atIdx <= 0) return { cloudName: '', apiKey: '', apiSecret: '' };
+        const credsPart = withoutScheme.slice(0, atIdx);
+        const cloudPart = withoutScheme.slice(atIdx + 1).split(/[/?#]/)[0].trim();
+        const colonIdx = credsPart.indexOf(':');
+        if (colonIdx <= 0) return { cloudName: '', apiKey: '', apiSecret: '' };
+        return {
+          cloudName: cleanEdgeCred(cloudPart),
+          apiKey: cleanEdgeCred(decodeURIComponent(credsPart.slice(0, colonIdx).trim())),
+          apiSecret: cleanEdgeCred(decodeURIComponent(credsPart.slice(colonIdx + 1).trim())),
+        };
+      } catch (_) {
+        return { cloudName: '', apiKey: '', apiSecret: '' };
+      }
+    };
 
-    try {
-      const timestamp = Math.round(Date.now() / 1000);
-      const strToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-      const sha1Buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(strToSign));
-      const signature = Array.from(new Uint8Array(sha1Buf))
+    const hasEdgeUsableAuth = (c) => Boolean(c.cloudName && ((c.apiKey && c.apiSecret) || c.uploadPreset));
+
+    const extractEdgeEnvCreds = () => {
+      const fromUrl = parseEdgeCloudinaryUrl(env?.CLOUDINARY_URL);
+      return {
+        cloudName: cleanEdgeCred(env?.CLOUDINARY_CLOUD_NAME) || cleanEdgeCred(env?.VITE_CLOUDINARY_CLOUD_NAME) || fromUrl.cloudName,
+        apiKey: cleanEdgeCred(env?.CLOUDINARY_API_KEY) || cleanEdgeCred(env?.VITE_CLOUDINARY_API_KEY) || fromUrl.apiKey,
+        apiSecret: cleanEdgeCred(env?.CLOUDINARY_API_SECRET) || cleanEdgeCred(env?.VITE_CLOUDINARY_API_SECRET) || fromUrl.apiSecret,
+        folder:
+          cleanEdgeCred(env?.CLOUDINARY_UPLOAD_FOLDER) ||
+          cleanEdgeCred(env?.CLOUDINARY_FOLDER) ||
+          cleanEdgeCred(env?.VITE_CLOUDINARY_UPLOAD_FOLDER) ||
+          'uploads',
+        uploadPreset: cleanEdgeCred(env?.CLOUDINARY_UPLOAD_PRESET) || cleanEdgeCred(env?.VITE_CLOUDINARY_UPLOAD_PRESET),
+      };
+    };
+
+    const resolveEdgeCloudinaryCreds = async (overrideCreds = null) => {
+      const envCreds = extractEdgeEnvCreds();
+      let settingsCreds = { cloudName: '', apiKey: '', apiSecret: '', folder: 'uploads', uploadPreset: '' };
+      const cfg = getEdgeFirestoreConfig();
+      if (cfg.configured) {
+        try {
+          const settingsSnap = await edgeReadDoc('store_data', 'settings');
+          if (settingsSnap.exists && settingsSnap.data && typeof settingsSnap.data === 'object') {
+            const s = settingsSnap.data;
+            settingsCreds = {
+              cloudName: cleanEdgeCred(s.cloudinary_cloud_name),
+              apiKey: cleanEdgeCred(s.cloudinary_api_key),
+              apiSecret: cleanEdgeCred(s.cloudinary_api_secret),
+              folder: cleanEdgeCred(s.cloudinary_upload_folder || s.cloudinary_folder) || 'uploads',
+              uploadPreset: cleanEdgeCred(s.cloudinary_upload_preset),
+            };
+          }
+        } catch (_) {}
+      }
+
+      if (overrideCreds) {
+        const cleanOverride = {
+          cloudName: cleanEdgeCred(overrideCreds.cloudName),
+          apiKey: cleanEdgeCred(overrideCreds.apiKey),
+          apiSecret: cleanEdgeCred(overrideCreds.apiSecret),
+          folder: cleanEdgeCred(overrideCreds.folder) || settingsCreds.folder || envCreds.folder || 'uploads',
+          uploadPreset: cleanEdgeCred(overrideCreds.uploadPreset),
+        };
+        if (hasEdgeUsableAuth(cleanOverride)) {
+          return { ...cleanOverride, source: 'admin_settings' };
+        }
+      }
+
+      if (hasEdgeUsableAuth(settingsCreds)) {
+        return { ...settingsCreds, folder: settingsCreds.folder || envCreds.folder || 'uploads', source: 'admin_settings' };
+      }
+
+      if (hasEdgeUsableAuth(envCreds)) {
+        return { ...envCreds, folder: envCreds.folder || 'uploads', source: 'env' };
+      }
+
+      const merged = {
+        cloudName: settingsCreds.cloudName || envCreds.cloudName,
+        apiKey: settingsCreds.apiKey || envCreds.apiKey,
+        apiSecret: settingsCreds.apiSecret || envCreds.apiSecret,
+        folder: settingsCreds.folder || envCreds.folder || 'uploads',
+        uploadPreset: settingsCreds.uploadPreset || envCreds.uploadPreset,
+        source:
+          settingsCreds.cloudName || settingsCreds.apiKey || settingsCreds.apiSecret || settingsCreds.uploadPreset
+            ? 'merged'
+            : 'none',
+      };
+      return hasEdgeUsableAuth(merged) ? merged : { ...merged, source: 'none' };
+    };
+
+    const sha1HexEdge = async (str) => {
+      const sha1Buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(sha1Buf))
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('');
+    };
 
-      const formData = new FormData();
-      formData.append('file', String(imagePayload));
-      formData.append('api_key', apiKey);
-      formData.append('timestamp', String(timestamp));
-      formData.append('signature', signature);
-      formData.append('folder', folder);
+    const buildEdgeUploadParams = async (creds) => {
+      const cloudName = cleanEdgeCred(creds.cloudName);
+      const apiKey = cleanEdgeCred(creds.apiKey);
+      const apiSecret = cleanEdgeCred(creds.apiSecret);
+      const folder = cleanEdgeCred(creds.folder);
+      const uploadPreset = cleanEdgeCred(creds.uploadPreset);
+      if (!cloudName) return null;
+      if (apiKey && apiSecret) {
+        const timestamp = Math.round(Date.now() / 1000);
+        const paramsToSign = { timestamp: String(timestamp) };
+        if (folder) paramsToSign.folder = folder;
+        const sortedQuery = Object.keys(paramsToSign)
+          .sort()
+          .map((k) => `${k}=${paramsToSign[k]}`)
+          .join('&');
+        const signature = await sha1HexEdge(`${sortedQuery}${apiSecret}`);
+        return { mode: 'signed', cloudName, apiKey, timestamp, signature, folder };
+      }
+      if (uploadPreset) {
+        return { mode: 'unsigned', cloudName, uploadPreset, folder };
+      }
+      return null;
+    };
 
+    const appendEdgeCloudinaryAuth = (formData, params) => {
+      if (params.mode === 'signed') {
+        formData.append('api_key', params.apiKey);
+        formData.append('timestamp', String(params.timestamp));
+        formData.append('signature', params.signature);
+        if (params.folder) formData.append('folder', params.folder);
+      } else {
+        formData.append('upload_preset', params.uploadPreset);
+        if (params.folder) formData.append('folder', params.folder);
+      }
+    };
+
+    const formatEdgeCloudinaryError = (rawMessage, mode, extraNote = '') => {
+      const base = String(rawMessage || '').trim() || 'Cloudinary rejected the request.';
+      const lower = base.toLowerCase();
+      let hint = '';
+      if (lower.includes('invalid signature')) {
+        hint =
+          ' The API Secret did not match the signature expected by Cloudinary for this Cloud Name and API Key. Verify there are no missing/extra characters or browser password-manager autofill in the API Secret field, and confirm the API Key & Secret belong to the same Cloudinary account.';
+      } else if (lower.includes('unknown api key') || lower.includes('invalid api key')) {
+        hint =
+          ' Verify the Cloudinary API Key from your Cloudinary Dashboard (Settings -> Access Keys) and make sure it matches this Cloud Name.';
+      } else if (lower.includes('invalid cloud_name') || lower.includes('cloud name')) {
+        hint =
+          ' Verify the exact lowercase Cloud Name shown at the top of your Cloudinary Dashboard (not your account email or display name).';
+      } else if (lower.includes('upload preset') || (mode === 'unsigned' && lower.includes('preset'))) {
+        hint =
+          ' Verify that the Upload Preset exists in Cloudinary (Settings -> Upload -> Upload presets) and its signing mode is set to "Unsigned".';
+      } else if (lower.includes('stale request')) {
+        hint = ' System clock appears out of sync with Cloudinary servers. Retry in a moment.';
+      }
+      return `${base}${hint}${extraNote ? ` ${extraNote}` : ''}`;
+    };
+
+    const postToEdgeCloudinary = async (cloudName, formData) => {
       const cRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
         method: 'POST',
         body: formData,
       });
-      const cData = await cRes.json().catch(() => ({}));
+      const rawText = await cRes.text();
+      let cData = {};
+      try {
+        cData = rawText ? JSON.parse(rawText) : {};
+      } catch (_) {
+        cData = { error: { message: rawText ? rawText.slice(0, 200) : `HTTP ${cRes.status}` } };
+      }
       if (!cRes.ok || !cData?.secure_url) {
+        return {
+          ok: false,
+          status: cRes.status || 500,
+          data: cData,
+          errorMessage: cData?.error?.message || `Cloudinary returned HTTP ${cRes.status}`,
+        };
+      }
+      return { ok: true, status: cRes.status, data: cData };
+    };
+
+    const cleanupEdgeCloudinaryAsset = async (cloudName, apiKey, apiSecret, publicId) => {
+      if (!cloudName || !apiKey || !apiSecret || !publicId) return;
+      try {
+        const timestamp = Math.round(Date.now() / 1000);
+        const signature = await sha1HexEdge(`public_id=${publicId}&timestamp=${timestamp}${apiSecret}`);
+        const body = new URLSearchParams({
+          public_id: publicId,
+          api_key: apiKey,
+          timestamp: String(timestamp),
+          signature,
+        });
+        await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body.toString(),
+        });
+      } catch (_) {}
+    };
+
+    const tinyPngBytes = () => {
+      const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    };
+
+    if (url.pathname === '/api/v1/admin/upload/signature') {
+      try {
+        const creds = await resolveEdgeCloudinaryCreds();
+        const params = await buildEdgeUploadParams(creds);
+        if (!params) {
+          return new Response(
+            JSON.stringify({
+              status: 'ERROR',
+              error: 'Cloudinary credentials are not configured on the server or in Admin Settings.',
+            }),
+            { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+          );
+        }
+        const payload =
+          params.mode === 'signed'
+            ? {
+                status: 'OK',
+                success: true,
+                mode: 'signed',
+                source: creds.source,
+                cloud_name: params.cloudName,
+                api_key: params.apiKey,
+                timestamp: params.timestamp,
+                signature: params.signature,
+                folder: params.folder,
+              }
+            : {
+                status: 'OK',
+                success: true,
+                mode: 'unsigned',
+                source: creds.source,
+                cloud_name: params.cloudName,
+                upload_preset: params.uploadPreset,
+                folder: params.folder,
+              };
+        return new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      } catch (err) {
         return new Response(
-          JSON.stringify({ status: 'ERROR', error: cData?.error?.message || 'Cloudinary upload failed' }),
-          { status: cRes.status || 500, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+          JSON.stringify({ status: 'ERROR', error: err?.message || 'Failed to generate upload signature' }),
+          { status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+        );
+      }
+    }
+
+    if (url.pathname === '/api/v1/admin/upload/test') {
+      try {
+        let body = {};
+        try {
+          body = JSON.parse(rawBody || '{}');
+        } catch (_) {}
+        const overrideCloud = cleanEdgeCred(body?.cloud_name);
+        const overrideKey = cleanEdgeCred(body?.api_key);
+        const overrideSecret = cleanEdgeCred(body?.api_secret);
+        const overridePreset = cleanEdgeCred(body?.upload_preset);
+
+        const anyOverrideField = Boolean(overrideCloud || overrideKey || overrideSecret || overridePreset);
+        const hasCompleteSignedOverride = Boolean(overrideCloud && overrideKey && overrideSecret);
+        const hasCompleteUnsignedOverride = Boolean(overrideCloud && overridePreset && !overrideKey && !overrideSecret);
+
+        if (anyOverrideField && !hasCompleteSignedOverride && !hasCompleteUnsignedOverride) {
+          let errMsg = 'Enter both API Key and API Secret (for Signed API) or an Unsigned Upload Preset to test this Cloud Name.';
+          if (!overrideCloud) errMsg = 'Cloud Name is required when testing custom Cloudinary credentials.';
+          else if (overrideKey && !overrideSecret) errMsg = 'API Secret is required to test signed uploads with this API Key. Re-enter your exact API Secret from the Cloudinary Dashboard (or clear the API Key to test an Unsigned Upload Preset only).';
+          else if (overrideSecret && !overrideKey) errMsg = 'API Key is required when an API Secret is provided.';
+          return new Response(JSON.stringify({ status: 'ERROR', success: false, error: errMsg }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          });
+        }
+
+        const creds = await resolveEdgeCloudinaryCreds(
+          anyOverrideField
+            ? {
+                cloudName: overrideCloud,
+                apiKey: overrideKey,
+                apiSecret: overrideSecret,
+                uploadPreset: overridePreset,
+              }
+            : null
+        );
+        const params = await buildEdgeUploadParams(creds);
+        if (!params) {
+          return new Response(
+            JSON.stringify({
+              status: 'ERROR',
+              success: false,
+              error:
+                'No valid Cloudinary credentials found. Enter Cloud Name + API Key & Secret (or an Unsigned Upload Preset), or configure CLOUDINARY_* environment variables.',
+            }),
+            { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+          );
+        }
+
+        const pngBytes = tinyPngBytes();
+        const formData = new FormData();
+        formData.append('file', new Blob([pngBytes], { type: 'image/png' }), 'connection_test.png');
+        appendEdgeCloudinaryAuth(formData, params);
+
+        const result = await postToEdgeCloudinary(params.cloudName, formData);
+        if (!result.ok) {
+          let extraNote = '';
+          if (params.mode === 'signed' && creds.uploadPreset) {
+            const pForm = new FormData();
+            pForm.append('file', new Blob([pngBytes], { type: 'image/png' }), 'connection_test_preset.png');
+            pForm.append('upload_preset', creds.uploadPreset);
+            if (creds.folder) pForm.append('folder', creds.folder);
+            const pRes = await postToEdgeCloudinary(params.cloudName, pForm);
+            if (pRes.ok) {
+              extraNote = `Note: Your unsigned upload preset "${creds.uploadPreset}" DID succeed, so your Cloud Name and preset work — only the API Key/Secret pair failed validation.`;
+            } else if (pRes.errorMessage) {
+              extraNote = `Fallback unsigned preset "${creds.uploadPreset}" also failed: ${pRes.errorMessage}`;
+            }
+          }
+          return new Response(
+            JSON.stringify({
+              status: 'ERROR',
+              success: false,
+              cloud_name: params.cloudName,
+              mode: params.mode,
+              source: creds.source,
+              error: formatEdgeCloudinaryError(result.errorMessage || 'Cloudinary connection test failed', params.mode, extraNote),
+            }),
+            {
+              status: result.status >= 400 && result.status < 600 ? result.status : 500,
+              headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            }
+          );
+        }
+
+        if (params.mode === 'signed' && result.data?.public_id && creds.apiKey && creds.apiSecret) {
+          await cleanupEdgeCloudinaryAsset(params.cloudName, creds.apiKey, creds.apiSecret, String(result.data.public_id));
+        }
+
+        return new Response(
+          JSON.stringify({
+            status: 'OK',
+            success: true,
+            cloud_name: params.cloudName,
+            mode: params.mode,
+            source: creds.source,
+            message: `Connected to Cloudinary cloud "${params.cloudName}" via ${params.mode === 'signed' ? 'Signed API' : `Unsigned Preset (${params.uploadPreset})`} (${creds.source === 'env' ? 'Environment Variables' : 'Saved Settings'}).`,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+        );
+      } catch (err) {
+        return new Response(
+          JSON.stringify({ status: 'ERROR', success: false, error: err?.message || 'Cloudinary connection test failed' }),
+          { status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+        );
+      }
+    }
+
+    // POST /api/v1/admin/upload (supports multipart/form-data, JSON base64 data URI, or safe external URL)
+    try {
+      const creds = await resolveEdgeCloudinaryCreds();
+      const params = await buildEdgeUploadParams(creds);
+      if (!params) {
+        return new Response(
+          JSON.stringify({
+            status: 'ERROR',
+            error: 'Cloudinary credentials are not configured on the server or in Admin Settings.',
+          }),
+          { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+        );
+      }
+
+      const contentType = String(request.headers.get('content-type') || '').toLowerCase();
+      const formData = new FormData();
+
+      if (contentType.includes('multipart/form-data')) {
+        const incomingForm = await request.formData();
+        const fileEntry = incomingForm.get('file');
+        if (!fileEntry || typeof fileEntry === 'string') {
+          return new Response(JSON.stringify({ status: 'ERROR', error: 'Missing multipart image file' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          });
+        }
+        formData.append('file', fileEntry, fileEntry.name || `upload_${Date.now()}.webp`);
+      } else {
+        let body = {};
+        try {
+          body = JSON.parse(rawBody || '{}');
+        } catch (_) {}
+        const imagePayload = body?.image_base64 || body?.file || body?.image_url || body?.url;
+        if (!imagePayload || typeof imagePayload !== 'string') {
+          return new Response(JSON.stringify({ status: 'ERROR', error: 'Missing image payload' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          });
+        }
+        const trimmedPayload = imagePayload.trim();
+        if (/^https?:\/\//i.test(trimmedPayload)) {
+          if (!isSafeEdgeExternalUrl(trimmedPayload)) {
+            return new Response(JSON.stringify({ status: 'ERROR', error: 'Invalid or restricted image URL' }), {
+              status: 400,
+              headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            });
+          }
+          formData.append('file', trimmedPayload);
+        } else {
+          const dataMatch = trimmedPayload.match(/^data:image\/([a-zA-Z0-9.+_-]+)(?:;[^;,]+)*;base64,(.+)$/);
+          if (!dataMatch) {
+            return new Response(
+              JSON.stringify({ status: 'ERROR', error: 'Unsupported image payload format. Please upload an image file or valid image URL.' }),
+              { status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+            );
+          }
+          const rawSubtype = dataMatch[1].toLowerCase();
+          const ext = rawSubtype === 'jpeg' ? 'jpg' : rawSubtype.split('+')[0].replace(/[^a-z0-9]/g, '') || 'png';
+          const binStr = atob(dataMatch[2]);
+          const bytes = new Uint8Array(binStr.length);
+          for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+          formData.append('file', new Blob([bytes], { type: `image/${rawSubtype}` }), `upload_${Date.now()}.${ext}`);
+        }
+      }
+
+      appendEdgeCloudinaryAuth(formData, params);
+      const result = await postToEdgeCloudinary(params.cloudName, formData);
+      if (!result.ok) {
+        return new Response(
+          JSON.stringify({ status: 'ERROR', error: result.errorMessage || 'Cloudinary upload failed' }),
+          { status: result.status, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
         );
       }
       return new Response(
         JSON.stringify({
           status: 'OK',
           success: true,
-          secure_url: cData.secure_url,
-          url: cData.secure_url,
-          width: cData.width,
-          height: cData.height,
-          format: cData.format,
-          bytes: cData.bytes,
+          secure_url: result.data.secure_url,
+          url: result.data.secure_url,
+          width: result.data.width,
+          height: result.data.height,
+          format: result.data.format,
+          bytes: result.data.bytes,
         }),
         { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
       );

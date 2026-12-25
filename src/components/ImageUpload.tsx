@@ -38,7 +38,14 @@ export interface CloudinaryConfig {
 
 function cleanCredValue(raw: unknown): string {
   if (typeof raw !== 'string') return '';
-  return raw.trim().replace(/^["']+|["']+$/g, '').trim();
+  let s = raw.replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '').trim();
+  s = s.replace(/^["'`]+|["'`]+$/g, '').trim();
+  const prefixRe = /^CLOUDINARY_(?:CLOUD_NAME|API_KEY|API_SECRET|UPLOAD_PRESET|FOLDER|UPLOAD_FOLDER)\s*=\s*/i;
+  if (prefixRe.test(s)) {
+    s = s.replace(prefixRe, '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
+  }
+  if (/^[•*\u25CF\u2022]{4,}$/.test(s) || s === '[REDACTED]' || s === '__MASKED__') return '';
+  return s;
 }
 
 export function getResolvedCloudinaryConfig(settingsOverride?: Record<string, any> | null): CloudinaryConfig {
@@ -52,15 +59,14 @@ export function getResolvedCloudinaryConfig(settingsOverride?: Record<string, an
   const initialSettings = (globalThis as any)?.__INITIAL_DATA__?.settings || {};
 
   const liveCloud = cleanCredValue(liveSettings.cloudinary_cloud_name);
-  const cachedCloud = cleanCredValue(cached.cloud_name);
-  const liveUpdatedAt = Date.parse(String(liveSettings.last_updated || '')) || 0;
-  const cachedUpdatedAt = Number(cached.updatedAt) || 0;
-  const preferCached = Boolean(cachedCloud && (!liveCloud || cachedUpdatedAt > liveUpdatedAt));
-
   const pickField = (liveVal: unknown, cachedVal: unknown, initialVal: unknown, envVal?: unknown) => {
-    const first = preferCached ? cleanCredValue(cachedVal) : cleanCredValue(liveVal);
-    const second = preferCached ? cleanCredValue(liveVal) : cleanCredValue(cachedVal);
-    return first || second || cleanCredValue(initialVal) || cleanCredValue(envVal);
+    // Live Admin/Firebase settings always take precedence over browser cache when configured
+    return (
+      cleanCredValue(liveVal) ||
+      (!liveCloud ? cleanCredValue(cachedVal) : '') ||
+      cleanCredValue(initialVal) ||
+      cleanCredValue(envVal)
+    );
   };
 
   const cloud_name = pickField(
@@ -72,13 +78,13 @@ export function getResolvedCloudinaryConfig(settingsOverride?: Record<string, an
 
   const api_key = pickField(
     liveSettings.cloudinary_api_key,
-    cached.api_key,
+    '',
     initialSettings.cloudinary_api_key
   );
 
   const api_secret = pickField(
     liveSettings.cloudinary_api_secret,
-    cached.api_secret,
+    '',
     initialSettings.cloudinary_api_secret
   );
 
@@ -201,7 +207,7 @@ export default function ImageUpload({ format = 'webp', value, defaultValue, onCh
     }
   };
 
-  const handleSaveQuickConfig = (e: React.FormEvent) => {
+  const handleSaveQuickConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const cleaned: CloudinaryConfig = {
@@ -211,14 +217,40 @@ export default function ImageUpload({ format = 'webp', value, defaultValue, onCh
         upload_preset: cleanCredValue(localCloudinaryConfig.upload_preset),
       };
       setLocalCloudinaryConfig(cleaned);
-      localStorage.setItem('cached_cloudinary_config', JSON.stringify({
-        ...cleaned,
-        updatedAt: Date.now()
-      }));
+      // Never store plaintext API keys/secrets in localStorage
+      if (cleaned.cloud_name) {
+        localStorage.setItem('cached_cloudinary_config', JSON.stringify({
+          cloud_name: cleaned.cloud_name,
+          upload_preset: cleaned.upload_preset,
+          updatedAt: Date.now()
+        }));
+      } else {
+        localStorage.removeItem('cached_cloudinary_config');
+      }
+      // Persist credentials server-side via authenticated admin settings route
+      if (cleaned.cloud_name || cleaned.api_key || cleaned.api_secret || cleaned.upload_preset) {
+        const res = await adminFetch('/api/v1/admin/settings/save-section', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            section: 'general',
+            data: {
+              cloudinary_cloud_name: cleaned.cloud_name,
+              ...(cleaned.api_key ? { cloudinary_api_key: cleaned.api_key } : {}),
+              ...(cleaned.api_secret ? { cloudinary_api_secret: cleaned.api_secret } : {}),
+              cloudinary_upload_preset: cleaned.upload_preset,
+            }
+          })
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData?.error || 'Could not save credentials to server');
+        }
+      }
       setShowConfigModal(false);
-      toast('Cloudinary configuration updated! Direct uploads are now ready.', 'success');
-    } catch (_) {
-      toast('Failed to save configuration', 'error');
+      toast('Cloudinary configuration saved securely!', 'success');
+    } catch (err: any) {
+      toast(err?.message || 'Failed to save configuration', 'error');
     }
   };
 
