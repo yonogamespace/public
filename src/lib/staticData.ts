@@ -35,6 +35,7 @@ export interface GlobalSettings {
   report_removal_content?: string;
   important_notice?: string;
   categories: string[];
+  category_metadata?: Record<string, { meta_title?: string; meta_description?: string; heading?: string; description?: string }>;
   banners: Banner[];
   last_updated?: string;
   secure_index_title?: string;
@@ -76,6 +77,10 @@ export interface GlobalSettings {
   news_meta_description?: string;
   videos_meta_title?: string;
   videos_meta_description?: string;
+  categories_meta_title?: string;
+  categories_meta_description?: string;
+  new_apps_meta_title?: string;
+  new_apps_meta_description?: string;
 }
 
 export interface NewsItem {
@@ -186,7 +191,52 @@ export interface VideoItem {
   is_draft?: boolean;
 }
 
-export const mockApps: any[] = [];
+export const mockApps: any[] = [
+  {
+    "custom_admin_box_html": "",
+    "seo_description": "",
+    "custom_admin_box_heading": "",
+    "is_coming_soon": false,
+    "name": "Alamin laskar",
+    "features_html": "",
+    "meta_description": "",
+    "video_url": "",
+    "safety_status": "Verified",
+    "reviews": 0,
+    "review_count": 0,
+    "is_new": true,
+    "sync_to_public": true,
+    "seo_keywords": "",
+    "og_image_url": "",
+    "icon_url": "https://res.cloudinary.com/k704m5ia/image/upload/v1798218996/uploads/xto4yimtmv2rpp2ujtpl.webp",
+    "category": "General",
+    "slug": "alamin-laskar",
+    "rating": 5,
+    "idea_box_msg": "",
+    "red_box_msg": "",
+    "version": "1.0",
+    "faqs_json": "[]",
+    "created_at": "2026-12-25T13:05:57.858Z",
+    "seo_title": "",
+    "screenshots_json": "[]",
+    "faqs": [],
+    "yellow_box_msg": "",
+    "publish_date": "",
+    "developer": "Admin",
+    "release_notes": "",
+    "updated_at": "2026-12-25T17:16:39.799Z",
+    "target_region": "",
+    "is_hot": false,
+    "serial_number": 1,
+    "screenshots": [],
+    "file_size": "Unknown",
+    "id": "lcaw2u343",
+    "canonical_url": "/app/alamin-laskar",
+    "description_html": "",
+    "meta_title": "",
+    "has_secure_link": false
+  }
+];
 
 export const saveMockApps = (apps: any[]) => {
   try {
@@ -198,10 +248,10 @@ export const saveMockApps = (apps: any[]) => {
 };
 
 export const mockSettings: any = {
-  "site_title": "",
+  "site_title": "YonoGameSpace",
   "meta_description": "",
-  "logo_url": "",
-  "favicon_url": "",
+  "logo_url": "https://res.cloudinary.com/k704m5ia/image/upload/v1798267665/uploads/amwxrglblbx6hygpamp4.png",
+  "favicon_url": "https://res.cloudinary.com/k704m5ia/image/upload/v1798267665/uploads/amwxrglblbx6hygpamp4.png",
   "helpline_whatsapp": "",
   "helpline_telegram": "",
   "support_email": "",
@@ -210,40 +260,80 @@ export const mockSettings: any = {
   "ticker_text": "",
   "animations_enabled": true,
   "categories": [],
+  "category_metadata": {},
   "banners": [],
   "quick_links": [],
   "website_faqs": [],
   "developers": [],
-  "site_description": "",
-  "site_tagline": "",
-  "primary_color": "#10b981",
-  "contact_email": "",
-  "telegram_url": "",
-  "youtube_url": "",
-  "twitter_url": "",
-  "facebook_url": "",
-  "instagram_url": "",
-  "footer_text": "",
-  "copyright_text": "",
-  "seo_title": "",
-  "seo_description": "",
-  "seo_keywords": "",
-  "og_image": "",
-  "custom_head_scripts": "",
-  "maintenance_mode": false,
-  "last_updated": "",
-  "site_name": "",
-  "canonical_domain": "",
-  "privacy_content": "",
-  "terms_content": "",
-  "responsibility_content": "",
-  "report_removal_content": "",
-  "important_notice": "",
+  "cloudinary_upload_preset": "uploads",
+  "hero_title_style": "modern",
+  "disclaimer_meta_title": "",
+  "categories_meta_title": "",
+  "developers_meta_description": "",
+  "contact_meta_description": "",
+  "contact_meta_title": "",
+  "terms_meta_title": "",
+  "videos_meta_title": "",
   "about_content": "",
-  "disclaimer_heading": "",
+  "terms_meta_description": "",
+  "faq_meta_description": "",
+  "hero_title_visible": true,
+  "videos_meta_description": "",
   "ethics_heading": "",
-  "portal_heading": "",
-  "important_notice_heading": ""
+  "cloudinary_env_cloud_name": "k704m5ia",
+  "report_removal_content": "",
+  "ethics_meta_description": "",
+  "disclaimer_meta_description": "",
+  "about_meta_description": "",
+  "privacy_meta_description": "",
+  "faq_meta_title": "",
+  "contact_response_time_text": "",
+  "notice_meta_title": "",
+  "terms_content": "",
+  "news_meta_description": "",
+  "contact_directory_disclaimer_text": "",
+  "developers_meta_title": "",
+  "important_notice": "",
+  "gemini_model": "gemini-2.5-flash",
+  "report_removal_meta_description": "",
+  "responsibility_content": "",
+  "responsibility_meta_title": "",
+  "responsibility_meta_description": "",
+  "new_apps_meta_description": "",
+  "news_meta_title": "",
+  "disclaimer_heading": "",
+  "contact_telegram_warning": "",
+  "categories_meta_description": "",
+  "hero_title_color": "classic-dark",
+  "cloudinary_cloud_name": "k704m5ia",
+  "about_meta_title": "",
+  "ethics_meta_title": "",
+  "report_removal_meta_title": "",
+  "hero_title_animation": "fade-in",
+  "new_apps_meta_title": "",
+  "important_notice_heading": "",
+  "last_updated": "2026-12-26T06:47:54.789Z",
+  "social_links": {
+    "youtube": "",
+    "instagram": "",
+    "linkedin": "",
+    "twitter": "",
+    "facebook": ""
+  },
+  "privacy_meta_title": "",
+  "cloudinary_env_configured": true,
+  "notice_meta_description": "",
+  "privacy_content": "",
+  "seo_keywords": "",
+  "secure_index_title": "",
+  "secure_index_subtitle": "",
+  "hero_title_subtitle": "",
+  "canonical_domain": "",
+  "trending_searches": "",
+  "hero_title_text": "",
+  "seo_title": "",
+  "ga_tracking_id": "",
+  "portal_heading": ""
 };
 
 export const saveMockSettings = (settings: any) => {

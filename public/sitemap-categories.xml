@@ -1,15 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://example.com/categories</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/categories</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Categories</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/new-apps</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/new-apps</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - New Apps</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/category/general</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798218996/uploads/xto4yimtmv2rpp2ujtpl.webp</image:loc>
+      <image:title>YonoGameSpace - General</image:title>
+    </image:image>
   </url>
 </urlset>

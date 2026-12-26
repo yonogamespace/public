@@ -1,81 +1,133 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://example.com/</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/news</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/news</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Industry News</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/videos</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/videos</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Video Reviews</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/about</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/about</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - About Us</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/contact</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/contact</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Contact Support</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/faq</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/faq</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Frequently Asked Questions</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/privacy</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/privacy</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Privacy Policy</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/terms</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/terms</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Terms of Service</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/disclaimer</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/disclaimer</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Disclaimer</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/notice</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/notice</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Legal Notice</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/ethics</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/ethics</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Ethics Policy</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/responsibility</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/responsibility</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Responsible Gaming</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/report-removal</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/report-removal</loc>
+    <lastmod>2026-12-26T06:47:54+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798267665/uploads/amwxrglblbx6hygpamp4.png</image:loc>
+      <image:title>YonoGameSpace - Report &amp; Removal</image:title>
+    </image:image>
   </url>
 </urlset>

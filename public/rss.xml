@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title><![CDATA[Updates Feed]]></title>
-    <link>https://example.com/</link>
-    <atom:link href="https://example.com/rss.xml" rel="self" type="application/rss+xml" />
+    <title><![CDATA[YonoGameSpace Updates]]></title>
+    <link>https://my.yonogamespace.com/</link>
+    <atom:link href="https://my.yonogamespace.com/rss.xml" rel="self" type="application/rss+xml" />
     <description><![CDATA[Latest applications and news updates]]></description>
-    <lastBuildDate>Tue, 01 Sep 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 17:16:39 GMT</lastBuildDate>
+    <image>
+      <url>https://res.cloudinary.com/k704m5ia/image/upload/f_png,q_auto:best,w_144,h_144,c_pad,b_transparent/v1798267665/uploads/amwxrglblbx6hygpamp4.png</url>
+      <title><![CDATA[YonoGameSpace Updates]]></title>
+      <link>https://my.yonogamespace.com/</link>
+    </image>
+    <item>
+      <title><![CDATA[Alamin laskar]]></title>
+      <link>https://my.yonogamespace.com/app/alamin-laskar</link>
+      <guid isPermaLink="true">https://my.yonogamespace.com/app/alamin-laskar</guid>
+      <category><![CDATA[General]]></category>
+      <description><![CDATA[]]></description>
+      <pubDate>Fri, 25 Dec 2026 17:16:39 GMT</pubDate>
+    </item>
   </channel>
 </rss>
