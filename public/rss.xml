@@ -5,43 +5,43 @@
     <link>https://my.yonogamespace.com/</link>
     <atom:link href="https://my.yonogamespace.com/rss.xml" rel="self" type="application/rss+xml" />
     <description><![CDATA[Latest applications and news updates]]></description>
-    <lastBuildDate>Sat, 26 Dec 2026 18:03:50 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 18:11:32 GMT</lastBuildDate>
     <image>
       <url>https://res.cloudinary.com/k704m5ia/image/upload/f_png,q_auto:best,w_144,h_144,c_pad,b_transparent/v1798281912/uploads/t5ej78fvzkbgmqaomnxt.png</url>
       <title><![CDATA[YonoGameSpace Updates]]></title>
       <link>https://my.yonogamespace.com/</link>
     </image>
     <item>
-      <title><![CDATA[Spin 101]]></title>
-      <link>https://my.yonogamespace.com/app/spin-101</link>
-      <guid isPermaLink="true">https://my.yonogamespace.com/app/spin-101</guid>
-      <category><![CDATA[All Yono, Yono Slots]]></category>
-      <description><![CDATA[Spin 101 v2.1.3 Guide & Safety Check | Yono Game Space]]></description>
-      <pubDate>Sat, 26 Dec 2026 18:03:50 GMT</pubDate>
-    </item>
-    <item>
-      <title><![CDATA[Spin Winner]]></title>
-      <link>https://my.yonogamespace.com/app/spin-winner</link>
-      <guid isPermaLink="true">https://my.yonogamespace.com/app/spin-winner</guid>
-      <category><![CDATA[All Yono, Yono Slots]]></category>
-      <description><![CDATA[Spin Winner v3.2.1 notes for 26 December 2026: 24-tile spinner loop, micro-games, stamp albums, storage impact, and safe third-party install checks.]]></description>
-      <pubDate>Sat, 26 Dec 2026 18:03:41 GMT</pubDate>
-    </item>
-    <item>
       <title><![CDATA[Jaiho Rummy]]></title>
       <link>https://my.yonogamespace.com/app/jaiho-rummy</link>
       <guid isPermaLink="true">https://my.yonogamespace.com/app/jaiho-rummy</guid>
-      <category><![CDATA[All Yono, Yono Slots]]></category>
+      <category><![CDATA[Yono Slots]]></category>
       <description><![CDATA[Jaiho Rummy v4.1.2 notes from 26 December 2026: 13-card Indian Rummy hands, Points, Pool & Deals tables, phone ergonomics, and install safety checks]]></description>
-      <pubDate>Sat, 26 Dec 2026 18:03:22 GMT</pubDate>
+      <pubDate>Sat, 26 Dec 2026 18:11:32 GMT</pubDate>
     </item>
     <item>
       <title><![CDATA[Slot Winner]]></title>
       <link>https://my.yonogamespace.com/app/slot-winner</link>
       <guid isPermaLink="true">https://my.yonogamespace.com/app/slot-winner</guid>
-      <category><![CDATA[Yono Slots, All Yono]]></category>
+      <category><![CDATA[Yono Slots]]></category>
       <description><![CDATA[Slot Winner v1.9.4 overview dated 26 December 2026: classic virtual reels, hold-and-nudge cabinets, offline play, and pre-install safety checks.]]></description>
-      <pubDate>Sat, 26 Dec 2026 17:49:23 GMT</pubDate>
+      <pubDate>Sat, 26 Dec 2026 18:11:21 GMT</pubDate>
+    </item>
+    <item>
+      <title><![CDATA[Spin Winner]]></title>
+      <link>https://my.yonogamespace.com/app/spin-winner</link>
+      <guid isPermaLink="true">https://my.yonogamespace.com/app/spin-winner</guid>
+      <category><![CDATA[Yono Slots]]></category>
+      <description><![CDATA[Spin Winner v3.2.1 notes for 26 December 2026: 24-tile spinner loop, micro-games, stamp albums, storage impact, and safe third-party install checks.]]></description>
+      <pubDate>Sat, 26 Dec 2026 18:11:12 GMT</pubDate>
+    </item>
+    <item>
+      <title><![CDATA[Spin 101]]></title>
+      <link>https://my.yonogamespace.com/app/spin-101</link>
+      <guid isPermaLink="true">https://my.yonogamespace.com/app/spin-101</guid>
+      <category><![CDATA[Yono Slots]]></category>
+      <description><![CDATA[Spin 101 v2.1.3 Guide & Safety Check | Yono Game Space]]></description>
+      <pubDate>Sat, 26 Dec 2026 18:11:05 GMT</pubDate>
     </item>
   </channel>
 </rss>
