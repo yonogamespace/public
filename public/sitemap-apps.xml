@@ -1,9 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://example.com/</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+    <loc>https://my.yonogamespace.com/app/spin-101</loc>
+    <lastmod>2026-12-26T18:03:50+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798305631/uploads/wtvvytomhjewoxwaor1r.png</image:loc>
+      <image:title>Spin 101</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/spin-winner</loc>
+    <lastmod>2026-12-26T18:03:41+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798306195/uploads/dmw9ri9iryshzsrzz7qg.webp</image:loc>
+      <image:title>Spin Winner</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/jaiho-rummy</loc>
+    <lastmod>2026-12-26T18:03:22+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798307609/uploads/fxsqkdvj5jsedapvjvg1.png</image:loc>
+      <image:title>Jaiho Rummy</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/slot-winner</loc>
+    <lastmod>2026-12-26T17:49:23+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798306835/uploads/ooy6j10pfmtjbi1dadeb.webp</image:loc>
+      <image:title>Slot Winner</image:title>
+    </image:image>
   </url>
 </urlset>
