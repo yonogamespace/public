@@ -1,13 +1,173 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
+    <loc>https://my.yonogamespace.com/app/123-rummy</loc>
+    <lastmod>2026-12-28T14:29:10+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798359145/uploads/orelwbhgfj8fzmxachyv.png</image:loc>
+      <image:title>123 Rummy</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://my.yonogamespace.com/app/spin-101</loc>
-    <lastmod>2026-12-28T10:32:12+00:00</lastmod>
+    <lastmod>2026-12-28T14:28:05+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <image:image>
       <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798305631/uploads/wtvvytomhjewoxwaor1r.png</image:loc>
       <image:title>Spin 101</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/spin-crush</loc>
+    <lastmod>2026-12-28T14:27:32+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798358614/uploads/jp8mb75bjxr8kylref6l.png</image:loc>
+      <image:title>Spin Crush</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/joy-rummy</loc>
+    <lastmod>2026-12-28T14:27:18+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798356411/uploads/qxn8adedlqvp5mv8ecjq.webp</image:loc>
+      <image:title>Joy Rummy</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/rummy-91</loc>
+    <lastmod>2026-12-28T14:27:08+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798356008/uploads/zmz3hi6kozatovz92alm.webp</image:loc>
+      <image:title>Rummy 91</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/rummy-77</loc>
+    <lastmod>2026-12-28T14:26:54+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798355684/uploads/bavc1ot4fjds0kcraqoe.webp</image:loc>
+      <image:title>Rummy 77</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/win-rummy</loc>
+    <lastmod>2026-12-28T14:26:43+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798355204/uploads/r5r5auc6wm4mlud8lwfr.webp</image:loc>
+      <image:title>Win Rummy</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/dhan-game</loc>
+    <lastmod>2026-12-28T14:26:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798350720/uploads/batlmysd31nbmj1rv8hi.webp</image:loc>
+      <image:title>Dhan Game</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/gold-rummy</loc>
+    <lastmod>2026-12-28T14:26:19+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798350344/uploads/spjjgq6cugi74c2szrzy.png</image:loc>
+      <image:title>Gold Rummy</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/789-jackpot</loc>
+    <lastmod>2026-12-28T14:26:06+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798348975/uploads/jy1tmcuum9kraz5xjuum.webp</image:loc>
+      <image:title>789 Jackpot</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/yono-game</loc>
+    <lastmod>2026-12-28T14:25:55+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798350989/uploads/ujcwli5gqb7q3no3es7r.png</image:loc>
+      <image:title>Yono Game</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/new-app</loc>
+    <lastmod>2026-12-28T14:25:36+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798347109/uploads/qalufq1hqwiqnc7pwd7l.webp</image:loc>
+      <image:title>Yono VIP</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/love-rummy</loc>
+    <lastmod>2026-12-28T14:25:29+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798345992/uploads/dxog0761qss6pojh2h9k.webp</image:loc>
+      <image:title>Love Rummy</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/every-777</loc>
+    <lastmod>2026-12-28T14:25:19+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798345525/uploads/lilyuoqcscsdqvwhzeyw.webp</image:loc>
+      <image:title>Every 777</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/jaiho-rummy</loc>
+    <lastmod>2026-12-28T14:25:09+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798307609/uploads/fxsqkdvj5jsedapvjvg1.png</image:loc>
+      <image:title>Jaiho Rummy</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/rummy-888</loc>
+    <lastmod>2026-12-28T14:24:36+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798354707/r49lp1jvjgkfjnldl3n5.webp</image:loc>
+      <image:title>Rummy 888</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/maha-games</loc>
+    <lastmod>2026-12-28T14:23:04+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798347706/uploads/pny62wupwbo2pfjkv8oa.webp</image:loc>
+      <image:title>Maha Games</image:title>
     </image:image>
   </url>
   <url>
@@ -31,36 +191,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://my.yonogamespace.com/app/jaiho-rummy</loc>
-    <lastmod>2026-12-28T10:31:38+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798307609/uploads/fxsqkdvj5jsedapvjvg1.png</image:loc>
-      <image:title>Jaiho Rummy</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/every-777</loc>
-    <lastmod>2026-12-28T10:31:27+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798345525/uploads/lilyuoqcscsdqvwhzeyw.webp</image:loc>
-      <image:title>Every 777</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/love-rummy</loc>
-    <lastmod>2026-12-28T10:31:12+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798345992/uploads/dxog0761qss6pojh2h9k.webp</image:loc>
-      <image:title>Love Rummy</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://my.yonogamespace.com/app/share-slots</loc>
     <lastmod>2026-12-28T10:31:00+00:00</lastmod>
     <changefreq>weekly</changefreq>
@@ -68,26 +198,6 @@
     <image:image>
       <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798346588/uploads/fb7hgtzqykuxlndosic5.webp</image:loc>
       <image:title>Share Slots</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/new-app</loc>
-    <lastmod>2026-12-28T10:30:32+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798347109/uploads/qalufq1hqwiqnc7pwd7l.webp</image:loc>
-      <image:title>Yono VIP</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/maha-games</loc>
-    <lastmod>2026-12-28T10:30:20+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798347706/uploads/pny62wupwbo2pfjkv8oa.webp</image:loc>
-      <image:title>Maha Games</image:title>
     </image:image>
   </url>
   <url>
@@ -101,16 +211,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://my.yonogamespace.com/app/789-jackpot</loc>
-    <lastmod>2026-12-28T10:29:56+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798348975/uploads/jy1tmcuum9kraz5xjuum.webp</image:loc>
-      <image:title>789 Jackpot</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://my.yonogamespace.com/app/777-game</loc>
     <lastmod>2026-12-28T10:29:45+00:00</lastmod>
     <changefreq>weekly</changefreq>
@@ -118,36 +218,6 @@
     <image:image>
       <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798349392/uploads/xrmyvmvrqmpu5ob9ccop.webp</image:loc>
       <image:title>777 Game</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/gold-rummy</loc>
-    <lastmod>2026-12-28T10:29:32+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798350344/uploads/spjjgq6cugi74c2szrzy.png</image:loc>
-      <image:title>Gold Rummy</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/dhan-game</loc>
-    <lastmod>2026-12-28T10:29:22+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798350720/uploads/batlmysd31nbmj1rv8hi.webp</image:loc>
-      <image:title>Dhan Game</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/yono-game</loc>
-    <lastmod>2026-12-28T10:29:02+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798350989/uploads/ujcwli5gqb7q3no3es7r.png</image:loc>
-      <image:title>Yono Game</image:title>
     </image:image>
   </url>
   <url>
@@ -181,66 +251,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://my.yonogamespace.com/app/rummy-888</loc>
-    <lastmod>2026-12-28T10:27:35+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798354707/r49lp1jvjgkfjnldl3n5.webp</image:loc>
-      <image:title>Rummy 888</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/win-rummy</loc>
-    <lastmod>2026-12-28T10:27:23+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798355204/uploads/r5r5auc6wm4mlud8lwfr.webp</image:loc>
-      <image:title>Win Rummy</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/rummy-77</loc>
-    <lastmod>2026-12-28T10:26:58+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798355684/uploads/bavc1ot4fjds0kcraqoe.webp</image:loc>
-      <image:title>Rummy 77</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/rummy-91</loc>
-    <lastmod>2026-12-28T10:26:47+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798356008/uploads/zmz3hi6kozatovz92alm.webp</image:loc>
-      <image:title>Rummy 91</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/joy-rummy</loc>
-    <lastmod>2026-12-28T10:26:29+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798356411/uploads/qxn8adedlqvp5mv8ecjq.webp</image:loc>
-      <image:title>Joy Rummy</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/spin-crush</loc>
-    <lastmod>2026-12-28T10:26:03+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798358614/uploads/jp8mb75bjxr8kylref6l.png</image:loc>
-      <image:title>Spin Crush</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://my.yonogamespace.com/app/jaiho-91</loc>
     <lastmod>2026-12-28T10:25:50+00:00</lastmod>
     <changefreq>daily</changefreq>
@@ -248,16 +258,6 @@
     <image:image>
       <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798359693/uploads/ehqlcdn7wg2xxhqrmzep.webp</image:loc>
       <image:title>Jaiho 91</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/123-rummy</loc>
-    <lastmod>2026-12-28T10:25:36+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798359145/uploads/orelwbhgfj8fzmxachyv.png</image:loc>
-      <image:title>123 Rummy</image:title>
     </image:image>
   </url>
 </urlset>
