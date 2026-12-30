@@ -1,23 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://my.yonogamespace.com/news/spin-winner-yono-game-space-predict-spin-play-with-quick-play-daily-drift-offline-modes</loc>
-    <lastmod>2026-12-30T13:47:45+00:00</lastmod>
+    <loc>https://example.com/news</loc>
+    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798638160/uploads/tqvctg69ukf9k8yd7skv.webp</image:loc>
-      <image:title>Spin Winner – Yono Game Space: Predict, Spin &amp; Play with Quick Play, Daily Drift &amp; Offline Modes</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/news/ready-set-spin-why-yono-game-space-s-spin-101-is-quietly-taking-over-casual-mobile-gaming</loc>
-    <lastmod>2026-12-30T11:08:58+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798628314/uploads/aqsg8bfyfoo4qmxpqjdd.webp</image:loc>
-      <image:title>Ready, Set, Spin: Why Yono Game Space’s ‘Spin 101’ Is Quietly Taking Over Casual Mobile Gaming</image:title>
-    </image:image>
   </url>
 </urlset>
