@@ -1,6 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
+    <loc>https://my.yonogamespace.com/app/spin-101</loc>
+    <lastmod>2026-12-30T10:40:56+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798305631/uploads/wtvvytomhjewoxwaor1r.png</image:loc>
+      <image:title>Spin 101</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/app/dhan-game</loc>
+    <lastmod>2026-12-30T10:29:57+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798350720/uploads/batlmysd31nbmj1rv8hi.webp</image:loc>
+      <image:title>Dhan Game</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://my.yonogamespace.com/app/123-rummy</loc>
     <lastmod>2026-12-28T14:29:10+00:00</lastmod>
     <changefreq>daily</changefreq>
@@ -8,16 +28,6 @@
     <image:image>
       <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798359145/uploads/orelwbhgfj8fzmxachyv.png</image:loc>
       <image:title>123 Rummy</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/spin-101</loc>
-    <lastmod>2026-12-28T14:28:05+00:00</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798305631/uploads/wtvvytomhjewoxwaor1r.png</image:loc>
-      <image:title>Spin 101</image:title>
     </image:image>
   </url>
   <url>
@@ -68,16 +78,6 @@
     <image:image>
       <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798355204/uploads/r5r5auc6wm4mlud8lwfr.webp</image:loc>
       <image:title>Win Rummy</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://my.yonogamespace.com/app/dhan-game</loc>
-    <lastmod>2026-12-28T14:26:29+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798350720/uploads/batlmysd31nbmj1rv8hi.webp</image:loc>
-      <image:title>Dhan Game</image:title>
     </image:image>
   </url>
   <url>
