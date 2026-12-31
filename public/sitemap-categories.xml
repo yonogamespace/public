@@ -1,15 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://example.com/categories</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/categories</loc>
+    <lastmod>2026-12-31T09:00:08+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798281912/uploads/t5ej78fvzkbgmqaomnxt.png</image:loc>
+      <image:title>Mobile Game Categories Directory | Yono Game Space</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://example.com/new-apps</loc>
-    <lastmod>2026-09-01T00:00:00+00:00</lastmod>
+    <loc>https://my.yonogamespace.com/new-apps</loc>
+    <lastmod>2026-12-31T09:00:08+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_512/v1798281912/uploads/t5ej78fvzkbgmqaomnxt.png</image:loc>
+      <image:title>New App Directory &amp; Latest Listings | Yono Game Space</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/category/yono-slots</loc>
+    <lastmod>2026-12-31T09:00:08+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798305631/uploads/wtvvytomhjewoxwaor1r.png</image:loc>
+      <image:title>YonoGameSpace - Yono Slots</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://my.yonogamespace.com/category/yono-card</loc>
+    <lastmod>2026-12-30T11:21:33+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/k704m5ia/image/upload/f_auto,q_auto,w_800/v1798307609/uploads/fxsqkdvj5jsedapvjvg1.png</image:loc>
+      <image:title>YonoGameSpace - Yono Card</image:title>
+    </image:image>
   </url>
 </urlset>
